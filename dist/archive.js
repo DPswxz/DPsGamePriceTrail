@@ -14,6 +14,26 @@
     if(regions[group].includes(region))platform.value=region;
     page=1;
   }
+
+  function showArchiveSkeleton() {
+    const layout = platform.value.startsWith('steam') ? ' archive-game-steam' : '';
+    rows.innerHTML = `
+      <article class="archive-game archive-skeleton${layout}" aria-hidden="true">
+        <div class="archive-cover skeleton-fill"></div>
+        <div class="archive-copy skeleton-copy">
+          <span class="skeleton-fill skeleton-title"></span>
+          <span class="skeleton-fill skeleton-subtitle"></span>
+          <span class="skeleton-fill skeleton-tag"></span>
+        </div>
+        <div class="archive-price">
+          <span class="skeleton-fill skeleton-tag"></span>
+          <span class="skeleton-fill skeleton-price"></span>
+          <span class="skeleton-fill skeleton-archive-action"></span>
+        </div>
+      </article>`.repeat(4);
+    rows.scrollTop = 0;
+  }
+
   async function load() {
     request?.abort();const controller=new AbortController();request=controller;
     const params=new URLSearchParams({page:String(page),platform:platform.value,status:presence.value,q:search.value.trim()});
@@ -22,6 +42,7 @@
       const key=params.toString(),cached=cache.get(key);
       let data=cached&&Date.now()-cached.time<60000?cached.data:null;
       if(!data){
+        showArchiveSkeleton();
         const response=await fetch(`${apiBase}/api/games/archive?${params}`,{cache:'no-store',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(10000)])});
         if(!response.ok)throw new Error('Archive unavailable');
         data=await response.json();

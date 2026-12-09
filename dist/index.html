@@ -1,20 +1,20 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta name="game-pulse-version" content="445d4e3272dca4579dec" />
+  <meta name="game-pulse-version" content="02b8c1aa9318934a4728" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#101822" />
   <meta name="description" content="追踪 Nintendo Switch 日服与港服、Steam 热销榜及 PlayStation 商店价格。" />
   <title>GAME PULSE · 游戏价格观测站</title>
-  <link rel="preload" href="nintendo-data.js?v=445d4e3272dca4579dec" as="script">
-  <link rel="preload" href="app.js?v=445d4e3272dca4579dec" as="script">
+  <link rel="preload" href="nintendo-data.js?v=02b8c1aa9318934a4728" as="script">
+  <link rel="preload" href="app.js?v=02b8c1aa9318934a4728" as="script">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700;900&display=swap" rel="stylesheet">
-  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=445d4e3272dca4579dec" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=02b8c1aa9318934a4728" />
   <script>try{document.documentElement.dataset.theme=localStorage.getItem("game-pulse-theme")==="green"?"green":"blue"}catch{}</script>
-  <link rel="stylesheet" href="styles.css?v=445d4e3272dca4579dec" />
+  <link rel="stylesheet" href="styles.css?v=02b8c1aa9318934a4728" />
 </head>
 <body>
   <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
@@ -126,7 +126,77 @@
         <div class="table-scroll">
           <table>
             <thead><tr><th class="rank-col">排名</th><th>游戏</th><th>平台</th><th>价格</th><th class="col-history">历史价格</th><th></th></tr></thead>
-            <tbody id="gameRows"><tr><td colspan="6" role="status" style="padding:32px">正在载入 Switch 榜单…</td></tr></tbody>
+            <tbody id="gameRows" aria-busy="true">
+              <tr class="ranking-skeleton" aria-hidden="true">
+                <td><span class="skeleton-fill skeleton-rank"></span></td>
+                <td><div class="game-cell">
+                  <div class="wide-cover-left">
+                    <span class="cover skeleton-fill"></span>
+                    <div class="game-copy skeleton-copy">
+                      <span class="game-name skeleton-fill skeleton-title"></span>
+                      <span class="game-original skeleton-fill skeleton-subtitle"></span>
+                      <div class="mobile-game-price"><span class="skeleton-fill skeleton-price"></span></div>
+                      <div><span class="skeleton-fill skeleton-tag"></span></div>
+                    </div>
+                  </div>
+                  <div class="mobile-wide-side skeleton-copy">
+                    <span class="skeleton-fill skeleton-title"></span>
+                    <span class="skeleton-fill skeleton-price"></span>
+                    <span class="skeleton-fill skeleton-tag"></span>
+                  </div>
+                </div></td>
+                <td></td>
+                <td><div class="price-stack skeleton-copy"><span class="skeleton-fill skeleton-price"></span><span class="skeleton-fill skeleton-tag"></span></div></td>
+                <td><span class="skeleton-fill skeleton-trend"></span></td>
+                <td><span class="skeleton-fill skeleton-store"></span></td>
+              </tr>
+              <tr class="ranking-skeleton" aria-hidden="true">
+                <td><span class="skeleton-fill skeleton-rank"></span></td>
+                <td><div class="game-cell">
+                  <div class="wide-cover-left">
+                    <span class="cover skeleton-fill"></span>
+                    <div class="game-copy skeleton-copy">
+                      <span class="game-name skeleton-fill skeleton-title"></span>
+                      <span class="game-original skeleton-fill skeleton-subtitle"></span>
+                      <div class="mobile-game-price"><span class="skeleton-fill skeleton-price"></span></div>
+                      <div><span class="skeleton-fill skeleton-tag"></span></div>
+                    </div>
+                  </div>
+                  <div class="mobile-wide-side skeleton-copy">
+                    <span class="skeleton-fill skeleton-title"></span>
+                    <span class="skeleton-fill skeleton-price"></span>
+                    <span class="skeleton-fill skeleton-tag"></span>
+                  </div>
+                </div></td>
+                <td></td>
+                <td><div class="price-stack skeleton-copy"><span class="skeleton-fill skeleton-price"></span><span class="skeleton-fill skeleton-tag"></span></div></td>
+                <td><span class="skeleton-fill skeleton-trend"></span></td>
+                <td><span class="skeleton-fill skeleton-store"></span></td>
+              </tr>
+              <tr class="ranking-skeleton" aria-hidden="true">
+                <td><span class="skeleton-fill skeleton-rank"></span></td>
+                <td><div class="game-cell">
+                  <div class="wide-cover-left">
+                    <span class="cover skeleton-fill"></span>
+                    <div class="game-copy skeleton-copy">
+                      <span class="game-name skeleton-fill skeleton-title"></span>
+                      <span class="game-original skeleton-fill skeleton-subtitle"></span>
+                      <div class="mobile-game-price"><span class="skeleton-fill skeleton-price"></span></div>
+                      <div><span class="skeleton-fill skeleton-tag"></span></div>
+                    </div>
+                  </div>
+                  <div class="mobile-wide-side skeleton-copy">
+                    <span class="skeleton-fill skeleton-title"></span>
+                    <span class="skeleton-fill skeleton-price"></span>
+                    <span class="skeleton-fill skeleton-tag"></span>
+                  </div>
+                </div></td>
+                <td></td>
+                <td><div class="price-stack skeleton-copy"><span class="skeleton-fill skeleton-price"></span><span class="skeleton-fill skeleton-tag"></span></div></td>
+                <td><span class="skeleton-fill skeleton-trend"></span></td>
+                <td><span class="skeleton-fill skeleton-store"></span></td>
+              </tr>
+            </tbody>
           </table>
         </div>
         <div id="emptyState" class="empty-state" hidden>
@@ -279,12 +349,12 @@
     </section>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"><span>✓</span><div><b>刷新完成</b><small></small></div></div>
-  <script src="config.js?v=445d4e3272dca4579dec"></script>
-  <script src="nintendo-data.js?v=445d4e3272dca4579dec"></script>
-  <script src="update-client.js?v=445d4e3272dca4579dec"></script>
-  <script src="cover-cache.js?v=445d4e3272dca4579dec"></script>
-  <script src="app.js?v=445d4e3272dca4579dec"></script>
-  <script src="archive.js?v=445d4e3272dca4579dec"></script>
-  <script src="effects.js?v=445d4e3272dca4579dec"></script>
+  <script src="config.js?v=02b8c1aa9318934a4728"></script>
+  <script src="nintendo-data.js?v=02b8c1aa9318934a4728"></script>
+  <script src="update-client.js?v=02b8c1aa9318934a4728"></script>
+  <script src="cover-cache.js?v=02b8c1aa9318934a4728"></script>
+  <script src="app.js?v=02b8c1aa9318934a4728"></script>
+  <script src="archive.js?v=02b8c1aa9318934a4728"></script>
+  <script src="effects.js?v=02b8c1aa9318934a4728"></script>
 </body>
 </html>

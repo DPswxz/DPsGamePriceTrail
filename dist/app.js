@@ -5922,6 +5922,7 @@ async function scheduleNextRefresh() {
   await syncCollectorRefreshMinutes();
 }
 const $=s=>document.querySelector(s); const $$=s=>[...document.querySelectorAll(s)];
+const rankingSkeleton = $('#gameRows').cloneNode(true);
 const isPsPlatform = p => p === 'ps5' || p === 'ps4';
 const isPsHk = () => (state.platform === 'ps5' && state.psStore === 'hk') || state.platform === 'ps4';
 const isPsJp = () => state.platform === 'ps5' && state.psStore === 'jp';
@@ -6590,6 +6591,15 @@ function renderRow(g) {
   `;
 }
 
+function renderRankingSkeleton(coverClass) {
+  const wideClass = coverClass === 'steam-cover' ? 'steam-wide-row' : coverClass === 'hk-cover' ? 'hk-wide-row' : '';
+  for (const row of rankingSkeleton.rows) {
+    row.className = wideClass ? `ranking-skeleton wide-cover-row ${wideClass}` : 'ranking-skeleton';
+    row.querySelector('.cover').className = `cover skeleton-fill ${coverClass}`.trim();
+  }
+  return rankingSkeleton.innerHTML;
+}
+
 function render(){
   const isNintendo=state.platform.startsWith('switch');
   const isPs=state.platform==='ps5' || state.platform==='ps4';
@@ -6689,24 +6699,27 @@ function render(){
   const ranking = nintendoStatus[activeNintendoKey()];
   const steamActiveStatus = state.steamRegion === 'global' ? steamGlobalStatus : steamStatus;
   const capacity = isPs ? paidGames.length : state.platform === 'steam' ? platformGames.filter(x=>!x.isFree).length : isNintendo ? (ranking?.officialLimit || all.length || 50) : (steamActiveStatus?.officialLimit || all.length || 200);
-  const rowsHtml=data.map(renderRow).join('');
+  const rankingKey = isNintendo ? activeNintendoKey() : isPs ? (isJp ? 'ps5_jp' : 'ps5') : activeSteamKey();
+  const loadingRanking = !all.length && pendingStartupRankings.has(rankingKey);
+  const rowsHtml = loadingRanking
+    ? renderRankingSkeleton(state.platform === 'steam' ? 'steam-cover' : isNintendoHk() ? 'hk-cover' : isPs ? 'ps-cover' : '')
+    : data.map(renderRow).join('');
   const gameRows=$('#gameRows');
+  if (loadingRanking) gameRows.setAttribute('aria-busy', 'true');
+  else gameRows.removeAttribute('aria-busy');
   if(gameRows.renderedHtml!==rowsHtml){gameRows.innerHTML=rowsHtml;gameRows.renderedHtml=rowsHtml;}
   $('.rank-col').textContent = '序号';
 
-  $('#emptyState').hidden = data.length > 0;
-  $('.table-scroll').hidden = data.length === 0;
+  $('#emptyState').hidden = loadingRanking || data.length > 0;
+  $('.table-scroll').hidden = !loadingRanking && data.length === 0;
 
-  if (data.length === 0) {
+  if (!loadingRanking && data.length === 0) {
     const emptyH3 = $('#emptyState h3');
     const emptyP = $('#emptyState p');
     if (emptyH3 && emptyP) {
       if (state.query) {
         emptyH3.textContent = '没有找到匹配的游戏';
         emptyP.textContent = '换个关键词试试看。';
-      } else if (!startupDataReady && !all.length && !isNintendo) {
-        emptyH3.textContent = '正在加载游戏榜单';
-        emptyP.textContent = '当前平台的数据加载完成后会自动显示。';
       } else if (state.view === 'free') {
         emptyH3.textContent = '当前平台暂无免费榜单游戏';
         emptyP.textContent = '可切换至「付费排行」或「仅看折扣」查看热门特惠。';
@@ -7090,6 +7103,14 @@ setInterval(syncGameTitles,30000);
 
 // 首屏只依赖 Nintendo 快照。其他平台在首帧之后加载，各自完成后立即显示。
 const platformSnapshotLoads = new Map();
+const startupNintendoPlatforms = ['switch1', 'switch2', 'switch1_hk', 'switch2_hk'];
+const startupOtherPlatforms = ['ps5', 'ps5_jp', 'steam', 'steam_global'];
+const pendingStartupRankings = new Set([...startupNintendoPlatforms, ...startupOtherPlatforms]);
+
+function finishStartupRanking(key) {
+  pendingStartupRankings.delete(key);
+  render();
+}
 function loadPlatformSnapshot(key) {
   if (platformSnapshotLoads.has(key)) return platformSnapshotLoads.get(key);
   restorePlatformCache(key);
@@ -7124,11 +7145,14 @@ function loadPlatformSnapshot(key) {
 }
 
 async function loadOtherPlatform(key) {
-  await loadPlatformSnapshot(key);
-  if (key === 'ps5') await fetchPs5Ranking();
-  else if (key === 'ps5_jp') await fetchPs5JpRanking();
-  else await fetchSteamRanking({region:key === 'steam_global' ? 'global' : 'cn'});
-  render();
+  try {
+    await loadPlatformSnapshot(key);
+    if (key === 'ps5') await fetchPs5Ranking();
+    else if (key === 'ps5_jp') await fetchPs5JpRanking();
+    else await fetchSteamRanking({region:key === 'steam_global' ? 'global' : 'cn'});
+  } finally {
+    finishStartupRanking(key);
+  }
 }
 
 render();
@@ -7137,9 +7161,9 @@ requestAnimationFrame(() => requestAnimationFrame(() => {
   hydrateCovers();
   syncGameTitles();
   fetchExchangeRates().then(()=>render()).catch(error=>console.warn('汇率刷新失败：',error));
-  const rankings = ['switch1','switch2','switch1_hk','switch2_hk'].map(platform =>
-    fetchNintendoRanking(platform).then(() => render()));
-  const others = ['ps5','ps5_jp','steam','steam_global'].map(loadOtherPlatform);
+  const rankings = startupNintendoPlatforms.map(platform =>
+    fetchNintendoRanking(platform).finally(() => finishStartupRanking(platform)));
+  const others = startupOtherPlatforms.map(loadOtherPlatform);
   Promise.allSettled([...rankings,...others]).then(async () => {
     startupDataReady = true;
     preloadGameCovers();

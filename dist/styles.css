@@ -456,7 +456,6 @@ th.col-history[hidden], td.col-history[hidden] { display: none !important; }
 .archive-filters{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;padding:0 22px 12px;flex:none}
 .archive-filters input,.archive-filters select{min-width:0;width:100%;border:1px solid var(--tone-44);border-radius:8px;background:var(--tone-28);color:var(--text);padding:9px 10px;font:inherit;font-size:13px}
 .archive-list{flex:1;min-height:0;overflow-y:auto;padding:0 22px;overscroll-behavior:contain}
-.archive-list[aria-busy="true"]{opacity:.65}
 .archive-game{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--tone-5)}
 .archive-cover{height:56px;background:var(--tone-27);border-radius:8px;overflow:hidden}
 .archive-cover img{width:100%;height:100%;object-fit:contain}
@@ -663,4 +662,68 @@ select[hidden]{display:none!important}
 #gameRows>tr:not(.edition-drawer-row)>td:nth-child(5):not(:last-child) .mini-sparkline{width:100%;max-width:none;flex:none}
 #gameRows .mini-sparkline path,#gameRows .mini-sparkline line{vector-effect:non-scaling-stroke}
 @container(max-width:600px){.table-card>.table-scroll>table>thead>tr>th:nth-child(2){width:auto}}
+}
+
+/* Loading placeholders share the same cells and cover sizes as the results. */
+:root {
+  --skeleton-base: color-mix(in srgb, var(--panel2), white 5%);
+  --skeleton-highlight: color-mix(in srgb, var(--panel2), white 12%);
+}
+.skeleton-fill,.skeleton-fill:is(.cover,.archive-cover),
+:is(.cover,.modal-cover,.archive-cover):has(> .cover-image:not(.cover-ready))::after {
+  background: linear-gradient(105deg, var(--skeleton-base) 35%, var(--skeleton-highlight) 50%, var(--skeleton-base) 65%);
+  background-size: 240% 100%;
+  animation: skeleton-shimmer 2.4s ease-in-out infinite;
+}
+:is(.cover,.modal-cover,.archive-cover):has(> .cover-image:not(.cover-ready)) { position: relative; }
+:is(.cover,.modal-cover,.archive-cover):has(> .cover-image:not(.cover-ready))::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.ranking-skeleton,.archive-skeleton { pointer-events: none; }
+.ranking-skeleton .skeleton-copy { display: flex; flex-direction: column; gap: 6px; }
+.ranking-skeleton .game-copy { flex: 1; min-width: 0; }
+.ranking-skeleton:not(.wide-cover-row) .wide-cover-left { display: contents; }
+.ranking-skeleton:not(.wide-cover-row) .mobile-wide-side { display: none; }
+.ranking-skeleton td > .skeleton-fill,.skeleton-copy .skeleton-fill,.archive-price > .skeleton-fill {
+  display: inline-block;
+  max-width: 100%;
+  border-radius: 5px;
+}
+.skeleton-rank { width: 20px; height: 15px; }
+.skeleton-title { width: min(85%, 10em); height: 1.2em; }
+.skeleton-subtitle { width: min(62%, 8em); height: .8em; }
+.skeleton-tag { width: min(72px, 100%); height: 11px; }
+.skeleton-price { width: min(68px, 100%); height: 18px; }
+.skeleton-trend { width: 100%; height: 36px; }
+.skeleton-store { width: 32px; height: 32px; }
+.refresh-notice[hidden] { display: block; visibility: hidden; min-height: calc(1.5em + 17px); }
+.archive-skeleton { content-visibility: visible; }
+.archive-skeleton .archive-price > .skeleton-tag { height: 15px; }
+.archive-skeleton .archive-price > .skeleton-price { height: 19.5px; }
+.skeleton-archive-action { width: 36px; height: 24px; }
+@keyframes skeleton-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+@media (min-width: 561px) {
+  .table-card #gameRows > tr.steam-wide-row > td:nth-child(2) { vertical-align: top; }
+}
+@media (max-width: 760px) {
+  .refresh-notice[hidden] { min-height: calc(1.5em + 13px); }
+  .archive-header p { min-height: 3.2em; }
+  #gameRows .ranking-skeleton .mobile-game-price { line-height: 1; }
+  #gameRows .ranking-skeleton .mobile-game-price .skeleton-price { height: 16px; }
+  .archive-skeleton .archive-price > .skeleton-price { height: 18px; }
+  .skeleton-archive-action { height: 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-fill,.skeleton-fill:is(.cover,.archive-cover),
+  :is(.cover,.modal-cover,.archive-cover):has(> .cover-image:not(.cover-ready))::after {
+    animation: none;
+    background-position: 50% 0;
+  }
 }
