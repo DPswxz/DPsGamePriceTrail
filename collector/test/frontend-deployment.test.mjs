@@ -8,7 +8,7 @@ test('后台采集和失败只显示真实成功时间，无成功记录时隐�
   const notice={dataset:{}};
   const scope={Date, $:()=>notice, state:{platform:'ps5',psStore:'hk'},
     collectorStatusUnavailable:false, ps5Status:{}, ps5JpStatus:{},
-    formatSourceTime:value=>value,
+    formatSourceTime:value=>value, gpText:(key,value)=>key.replace("{0}",value),
     collectorPlatformStatus:{
       ps5:{updatedAt:'港服新时间',refreshState:'partial',stale:true,lastError:'部分商品失败'},
       ps5_jp:{updatedAt:'日服旧时间',refreshState:'refreshing',lastAttemptAt:new Date(Date.now()-5*60000).toISOString(),progress:{total:100,completed:20,verified:18}}

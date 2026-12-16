@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import test from 'node:test';
 const source = await readFile(new URL('../../dist/app.js', import.meta.url), 'utf8');
-const context = vm.createContext({});
+const context = vm.createContext({gamePulseLocale: "zh-CN"});
 vm.runInContext(source.slice(source.indexOf('const dailyHistoryCache'), source.indexOf('function renderMiniSparklineSvg')) + '\nthis.build = buildPriceChartModel; this.path = priceChartPath; this.snap = snapPriceChartPoint;', context);
 
 test('退榜区间在缩略图和各范围详情中均为虚线，同价回榜恢复实线，悬停提示未观测价格',()=>{

@@ -5682,11 +5682,13 @@ function formatSourceTime(isoStr) {
   const min = String(d.getMinutes()).padStart(2, '0');
   const sec = String(d.getSeconds()).padStart(2, '0');
   if (isToday) {
-    return `今天 ${h}:${min}:${sec}`;
+    return gpText('今天 {0}', `${h}:${min}:${sec}`);
   }
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
-  return `${m}-${day} ${h}:${min}`;
+  const date = gamePulseLocale === 'zh-CN' ? `${m}-${day}`
+    : new Intl.DateTimeFormat(gamePulseLocale, {month:'short',day:'numeric'}).format(d);
+  return `${date} ${h}:${min}`;
 }
 
 const apiBase = (
@@ -5748,7 +5750,7 @@ function renderRefreshNotice() {
   const success = status.updatedAt ? formatSourceTime(status.updatedAt) : '';
   notice.hidden = !status.updatedAt;
   notice.dataset.state = 'success';
-  notice.textContent = status.updatedAt ? `上次成功获取：${success}` : '';
+  notice.textContent = status.updatedAt ? gpText('上次成功获取：{0}', success) : '';
   notice.title = '';
 }
 function normalizeGame(game){
@@ -5913,8 +5915,8 @@ function showNextRefreshToast() {
 }
 function queueRefreshToast(group, results) {
   const updated = results.filter(result => result.ok).length;
-  const title = updated === results.length ? `${group} 已更新` : updated ? `${group} 部分更新` : `${group} 更新失败`;
-  const detail = results.map(result => `${result.label}：${result.ok ? '已更新' : '缓存/失败'}`).join(' · ');
+  const title = updated === results.length ? gpText('{0} 已更新', group) : updated ? gpText('{0} 部分更新', group) : gpText('{0} 更新失败', group);
+  const detail = results.map(result => `${result.label}${gamePulseLocale === 'en' ? ': ' : '：'}${gpText(result.ok ? '已更新' : '缓存/失败')}`).join(' · ');
   toastQueue.push({ title, detail });
   showNextRefreshToast();
 }
@@ -5931,7 +5933,7 @@ const activeNintendoKey = () => state.nintendoStore === 'hk' ? `${state.platform
 const isNintendoHk = () => state.platform.startsWith('switch') && state.nintendoStore === 'hk';
 const activeHistoryKey = () => state.platform.startsWith('switch') ? activeNintendoKey() : state.platform === 'steam' ? activeSteamKey() : state.platform === 'ps5' ? `ps5_${state.psStore}` : state.platform==='ps4'?'ps5_hk':state.platform;
 const currency=()=>isPsHk()||isNintendoHk()?'HKD':state.platform==='steam'?'CNY':'JPY';
-const money=n=>isPsHk()||isNintendoHk()?`HK$ ${Number(n).toFixed(n%1?2:0)}`:state.platform==='steam'?(n===0?'免费':`¥ ${Number(n).toLocaleString('zh-CN',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})}`):`¥ ${Math.round(n).toLocaleString('ja-JP')}`;
+const money=n=>isPsHk()||isNintendoHk()?`HK$ ${Number(n).toFixed(n%1?2:0)}`:state.platform==='steam'?(n===0?gpText('免费'):`¥ ${Number(n).toLocaleString('zh-CN',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})}`):`¥ ${Math.round(n).toLocaleString('ja-JP')}`;
 const cny=n=>`CN¥ ${(n*state.rates[currency()]).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
 
 function saveSettings() {
@@ -5957,7 +5959,7 @@ function coverImageAttributes(url) {
 }
 
 function gameRecordMoney(game,value) {
-  if(value==null)return '暂无价格记录';
+  if(value==null)return gpText('暂无价格记录');
   const code=game.historyCurrency;
   if(!code)return money(value);
   return `${code==='HKD'?'HK$':'¥'} ${Number(value).toLocaleString(code==='JPY'?'ja-JP':'zh-CN',{
@@ -6026,7 +6028,7 @@ function recordAllCurrentGames() {}
 
 const dailyHistoryCache = new WeakMap();
 const chartModelCache = new WeakMap();
-const priceChartDateFormat = new Intl.DateTimeFormat('zh-CN', {timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'});
+const priceChartDateFormat = new Intl.DateTimeFormat(gamePulseLocale, {timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'});
 let chartRange = 6;
 function buildPriceChartModel(history, now = Date.now(), months = 6) {
   const dayTime = value => Math.floor((Number(new Date(value)) + 28800000) / 86400000) * 86400000 - 28800000;
@@ -6113,17 +6115,17 @@ function renderMiniSparklineSvg(history) {
 
 function trendCell(g) {
   const history = getGamePriceHistory(g, activeHistoryKey());
-  if (g.priceAvailable === false && !history.length) return `<span class="game-meta">${isPsPlatform(state.platform)?'暂无售价记录':'暂无国区价格记录'}</span>`;
+  if (g.priceAvailable === false && !history.length) return `<span class="game-meta">${isPsPlatform(state.platform)?gpText('暂无售价记录'):gpText('暂无国区价格记录')}</span>`;
   const sparkSvg = renderMiniSparklineSvg(history);
   const trendPill = g.discount
     ? `<span class="discount-pill">-${g.discount}%</span>`
-    : isPsPlatform(state.platform) ? '<span class="trend-pill same">价格记录</span>'
-    : `<span class="trend-pill ${g.trend}">${g.trend === 'up' ? '↑ 上升' : g.trend === 'down' ? '↓ 下降' : '— 持平'}</span>`;
+    : isPsPlatform(state.platform) ? `<span class="trend-pill same">${gpText('价格记录')}</span>`
+    : `<span class="trend-pill ${g.trend}">${g.trend === 'up' ? gpText('↑ 上升') : g.trend === 'down' ? gpText('↓ 下降') : gpText('— 持平')}</span>`;
   return `
-    <div class="spark-cell" data-id="${escapeHtml(g.id || '')}" data-game="${escapeHtml(g.name)}" title="最近6个月走势 · 点击查看历史价格与记录">
+    <div class="spark-cell" data-id="${escapeHtml(g.id || '')}" data-game="${escapeHtml(g.name)}" title="${gpText('最近6个月走势 · 点击查看历史价格与记录')}">
       <div class="spark-meta">
         ${trendPill}
-        <span class="spark-hint">走势</span>
+        <span class="spark-hint">${gpText('走势')}</span>
       </div>
       ${sparkSvg}
     </div>
@@ -6137,7 +6139,7 @@ function renderStepChart(history, game, container) {
   container.onpointerleave = null;
   const model = buildPriceChartModel(history, Date.now(), chartRange);
   if (!model) {
-    container.innerHTML = '<p class="history-empty">暂无已采集的价格记录</p>';
+    container.innerHTML = `<p class="history-empty">${gpText('暂无已采集的价格记录')}</p>`;
     return;
   }
   const width = Math.max(260, Math.round(container.clientWidth));
@@ -6169,7 +6171,7 @@ function renderStepChart(history, game, container) {
     }
   }
   const startX=x(model.records[0].time);
-  container.innerHTML = `<svg class="chart-svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${chartRange ? `最近${chartRange}个月` : '全部'}已记录的价格走势">${ticks}<path d="${line} L ${right} ${bottom} L ${startX} ${bottom} Z" fill="var(--mint)" opacity=".08"/><line x1="${startX}" x2="${right}" y1="${y(low)}" y2="${y(low)}" stroke="#3898ec" stroke-dasharray="4 4"/><path d="${solid}" fill="none" stroke="var(--mint)" stroke-width="2" stroke-linejoin="round"/><path d="${dashed}" fill="none" stroke="var(--mint)" stroke-width="2" stroke-dasharray="5 4"/><circle cx="${startX}" cy="${y(values[0])}" r="3" fill="var(--mint)"/><g id="chartCursor" hidden><line y1="${top}" y2="${bottom}" stroke="var(--mint)" stroke-dasharray="2 3"/><circle r="4" fill="var(--mint)"/></g></svg><div class="price-chart-tooltip" hidden></div>`;
+  container.innerHTML = `<svg class="chart-svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${chartRange ? gpText('最近{0}个月已记录的价格走势', chartRange) : gpText('全部已记录的价格走势')}">${ticks}<path d="${line} L ${right} ${bottom} L ${startX} ${bottom} Z" fill="var(--mint)" opacity=".08"/><line x1="${startX}" x2="${right}" y1="${y(low)}" y2="${y(low)}" stroke="#3898ec" stroke-dasharray="4 4"/><path d="${solid}" fill="none" stroke="var(--mint)" stroke-width="2" stroke-linejoin="round"/><path d="${dashed}" fill="none" stroke="var(--mint)" stroke-width="2" stroke-dasharray="5 4"/><circle cx="${startX}" cy="${y(values[0])}" r="3" fill="var(--mint)"/><g id="chartCursor" hidden><line y1="${top}" y2="${bottom}" stroke="var(--mint)" stroke-dasharray="2 3"/><circle r="4" fill="var(--mint)"/></g></svg><div class="price-chart-tooltip" hidden></div>`;
   const cursor = container.querySelector('#chartCursor');
   const cursorLine = cursor.querySelector('line');
   const dot = cursor.querySelector('circle');
@@ -6190,7 +6192,7 @@ function renderStepChart(history, game, container) {
     cursorLine.setAttribute('x1', coordinate); cursorLine.setAttribute('x2', coordinate);
     dot.setAttribute('cx', coordinate); dot.setAttribute('cy', y(point.price));
     tip.hidden = false;
-    tip.textContent = dateLabel(point.time) + ' · ' + gameRecordMoney(game,point.price) + (point.inGap?' · 退榜期间，沿用最后记录':'');
+    tip.textContent = dateLabel(point.time) + ' · ' + gameRecordMoney(game,point.price) + (point.inGap?` · ${gpText('退榜期间，沿用最后记录')}`:'');
     tip.style.transform = `translate3d(${Math.max(0,Math.min(coordinate-tipWidth/2,width-tipWidth))}px,0,0)`;
   };
   container.onpointerenter = () => {bounds=container.getBoundingClientRect();};
@@ -6250,10 +6252,11 @@ async function openPriceModal(game, {updated=false}={}) {
 
   const modalPlat = $('#modalPlatform');
   if (modalPlat) modalPlat.textContent = game.platform || (isPsPlatform(state.platform) ? (state.platform === 'ps4' ? 'PS4' : 'PS5') : state.platform === 'steam' ? 'Steam' : 'Switch');
+  const title = displayGameName(game);
   const modalTitle = $('#modalGameTitle');
-  if (modalTitle) modalTitle.textContent = game.cn || game.name;
+  if (modalTitle) modalTitle.textContent = title;
   const modalOrig = $('#modalGameOriginal');
-  if (modalOrig) modalOrig.textContent = game.name !== game.cn ? game.name : (game.meta || '');
+  if (modalOrig) modalOrig.textContent = gameOriginalName(game) || displayGameMeta(game.meta);
 
   const coverEl = $('#modalCover');
   const isSteam = game.historyPlatform ? game.historyPlatform.startsWith('steam') : state.platform === 'steam' || game.platform === 'PC';
@@ -6261,33 +6264,33 @@ async function openPriceModal(game, {updated=false}={}) {
   if (coverEl) {
     coverEl.className = `modal-cover ${isSteam ? 'steam-cover' : isPs ? 'ps-cover' : ''}`;
     coverEl.innerHTML = game.image
-      ? `<img ${coverImageAttributes(game.image)} alt="${escapeHtml(game.cn)}">`
+      ? `<img ${coverImageAttributes(game.image)} alt="${escapeHtml(gpText('{0} 封面', title))}">`
       : `<span style="background:${game.color || '#3163b5'}">${escapeHtml(game.cover || 'PS')}</span>`;
   }
 
   const curPriceEl = $('#modalCurrentPrice');
   if (curPriceEl) {
     curPriceEl.textContent = gameRecordMoney(game,game.price);
-    curPriceEl.closest('.modal-metric').querySelector('.m-label').textContent=game.archived?'最近记录售价':'当前售价';
+    curPriceEl.closest('.modal-metric').querySelector('.m-label').textContent=game.archived?gpText('最近记录售价'):gpText('当前售价');
   }
   const curCnyEl = $('#modalCurrentCny');
-  if (curCnyEl) curCnyEl.textContent = game.archived ? `记录于 ${formatSourceTime(game.priceUpdatedAt)}` : game.priceAvailable===false?'官方暂未提供独立购买报价':state.platform === 'steam' ? (state.steamRegion === 'global' ? '中国区参考价' : '人民币结算') : `≈ ${cny(game.price)}`;
+  if (curCnyEl) curCnyEl.textContent = game.archived ? gpText('记录于 {0}', formatSourceTime(game.priceUpdatedAt)) : game.priceAvailable===false?gpText('官方暂未提供独立购买报价'):state.platform === 'steam' ? (gpText(state.steamRegion === 'global' ? '中国区参考价' : '人民币结算')) : `≈ ${cny(game.price)}`;
 
   const lowPriceEl = $('#modalLowestPrice');
-  if (lowPriceEl) lowPriceEl.textContent = lowestPrice == null ? '暂无记录' : gameRecordMoney(game,lowestPrice);
+  if (lowPriceEl) lowPriceEl.textContent = lowestPrice == null ? gpText('暂无记录') : gameRecordMoney(game,lowestPrice);
   const lowTagEl = $('#modalLowestTag');
-  if (lowTagEl) lowTagEl.textContent = lowestPrice == null ? '' : game.price <= lowestPrice ? (game.archived?'最近记录为建档以来最低价':'当前为建档以来最低价') : `较记录最低高 ${gameRecordMoney(game,game.price - lowestPrice)}`;
+  if (lowTagEl) lowTagEl.textContent = lowestPrice == null ? '' : game.price <= lowestPrice ? gpText(game.archived?'最近记录为建档以来最低价':'当前为建档以来最低价') : gpText('较记录最低高 {0}', gameRecordMoney(game,game.price - lowestPrice));
 
   const origPriceEl = $('#modalOriginalPrice');
   if (origPriceEl) {
     origPriceEl.textContent = gameRecordMoney(game,originalPrice);
-    origPriceEl.closest('.modal-metric').querySelector('.m-label').textContent=game.archived?'记录原价':'官方原价';
+    origPriceEl.closest('.modal-metric').querySelector('.m-label').textContent=game.archived?gpText('记录原价'):gpText('官方原价');
   }
   const discRateEl = $('#modalDiscountRate');
-  if (discRateEl) discRateEl.textContent = game.discount ? `${game.archived?'记录时优惠':'已优惠'} ${game.discount}%` : game.archived?'最近记录的定价':'当前官方定价';
+  if (discRateEl) discRateEl.textContent = game.discount ? gpText(game.archived ? '记录时优惠 {0}%' : '已优惠 {0}%', game.discount) : game.archived?gpText('最近记录的定价'):gpText('当前官方定价');
 
   const recCountEl = $('#modalRecordCount');
-  if (recCountEl) recCountEl.textContent = `${history.length} 条记录`;
+  if (recCountEl) recCountEl.textContent = gpText('{0} 条记录', history.length);
 
   renderStepChart(history, game, $('#chartContainer'));
 
@@ -6439,47 +6442,49 @@ function currentData(){
 const priceCell=(g,{inlinePlatform=false}={})=>{
   const platformPrefix = inlinePlatform ? '<span class="mobile-price-platform">PC</span> · ' : '';
   if (g.priceAvailable === false) {
-    return isPsPlatform(state.platform)?'<div class="price-stack"><span class="price-main">暂未提供售价</span></div>':`<div class="price-stack"><span class="price-main">国区未定价</span><span class="price-cny">${platformPrefix}全球排名仍有效</span></div>`;
+    return isPsPlatform(state.platform)?`<div class="price-stack"><span class="price-main">${gpText('暂未提供售价')}</span></div>`:`<div class="price-stack"><span class="price-main">${gpText('国区未定价')}</span><span class="price-cny">${platformPrefix}${gpText('全球排名仍有效')}</span></div>`;
   }
   if (g.price === 0) {
-    return `<div class="price-stack"><span class="price-main" style="color:var(--steam-mint, #66c0f4);font-weight:700">免费游玩</span><span class="price-cny">${platformPrefix}Free to Play</span></div>`;
+    return `<div class="price-stack"><span class="price-main" style="color:var(--steam-mint, #66c0f4);font-weight:700">${gpText('免费游玩')}</span><span class="price-cny">${platformPrefix}${gpText('Free to Play')}</span></div>`;
   }
-  return `<div class="price-stack">${g.discount?`<span class="deal-chip">-${g.discount}%</span>`:''}<span class="price-main">${money(g.price)}</span>${g.old?`<span class="price-old">${money(g.old)}</span>`:''}<span class="price-cny">${platformPrefix}${state.platform==='steam'?(state.steamRegion==='global'?'中国区参考价':'人民币定价'):`≈ ${cny(g.price)}`}</span></div>`;
+  return `<div class="price-stack">${g.discount?`<span class="deal-chip">-${g.discount}%</span>`:''}<span class="price-main">${money(g.price)}</span>${g.old?`<span class="price-old">${money(g.old)}</span>`:''}<span class="price-cny">${platformPrefix}${state.platform==='steam'?gpText(state.steamRegion==='global'?'中国区参考价':'人民币定价'):`≈ ${cny(g.price)}`}</span></div>`;
 };
 
 function groupPriceCell(g) {
   if (g.price === 0 && (!g.maxPrice || g.maxPrice === 0)) {
-    return `<div class="price-stack"><span class="price-main" style="color:var(--steam-mint, #66c0f4);font-weight:700">免费游玩</span><span class="price-cny">Free to Play</span></div>`;
+    return `<div class="price-stack"><span class="price-main" style="color:var(--steam-mint, #66c0f4);font-weight:700">${gpText('免费游玩')}</span><span class="price-cny">${gpText('Free to Play')}</span></div>`;
   }
   const hasDiscount = g.discount > 0;
   const hasRange = g.maxPrice != null && g.maxPrice > g.price;
   return `
     <div class="price-stack">
-      ${hasDiscount ? `<span class="deal-chip">最高 -${g.discount}%</span>` : ''}
-      <span class="price-main">${money(g.price)} <small style="font-size:11px;color:#789098;font-weight:normal">起</small></span>
+      ${hasDiscount ? `<span class="deal-chip">${gpText('最高 -{0}%', g.discount)}</span>` : ''}
+      <span class="price-main">${gpText('{0} 起', money(g.price))}</span>
       ${hasRange ? `<span class="price-old" style="text-decoration:none;color:#7e959d;font-size:11px">${money(g.price)} ~ ${money(g.maxPrice)}</span>` : (g.old ? `<span class="price-old">${money(g.old)}</span>` : '')}
-      <span class="price-cny">≈ ${cny(g.price)} 起</span>
+      <span class="price-cny">≈ ${gpText('{0} 起', cny(g.price))}</span>
     </div>
   `;
 }
 
 function mobileGameActions(g,{hidePlatform=false,platformLabels='',leadingDiscount=false}={}) {
   const url = g.url || (isPsJp() ? 'https://store.playstation.com/ja-jp/pages/browse' : isPsHk() ? 'https://store.playstation.com/zh-hant-hk/pages/browse' : 'https://store-jp.nintendo.com/software/ranking/');
-  return `<span class="mobile-game-actions">${leadingDiscount && g.discount ? `<span class="deal-chip">-${g.discount}%</span>` : ''}${hidePlatform ? '' : `<span class="mobile-platform-line"><span class="mobile-platform">${escapeHtml(g.platform || '')}</span>${platformLabels}</span>`}<a href="${escapeHtml(url)}" target="_blank" rel="noopener" aria-label="前往官方商店">商店 <svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7M14 11a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/></svg></a>${state.view === 'free' ? '' : trendCell(g.primaryGame || g)}</span>`;
+  return `<span class="mobile-game-actions">${leadingDiscount && g.discount ? `<span class="deal-chip">-${g.discount}%</span>` : ''}${hidePlatform ? '' : `<span class="mobile-platform-line"><span class="mobile-platform">${escapeHtml(g.platform || '')}</span>${platformLabels}</span>`}<a href="${escapeHtml(url)}" target="_blank" rel="noopener" aria-label="${gpText('前往官方商店')}">${gpText('商店')} <svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7M14 11a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/></svg></a>${state.view === 'free' ? '' : trendCell(g.primaryGame || g)}</span>`;
 }
 
 function mobileWideSide(g) {
   const originalName = stripLanguageParentheses(g.name);
-  const hasTranslation = stripLanguageParentheses(g.cn) !== originalName;
+  const title = stripLanguageParentheses(displayGameName(g));
+  const hasTranslation = Boolean(originalName && title !== originalName);
   const isSwitch = g.platform?.startsWith('Switch');
   const isSteam = g.platform === 'PC';
-  const badges = `${isSwitch ? '<span class="edition-badge">数字版</span>' : ''}${g.hasChinese ? '<span class="lang-chip lang-zh">支持中文</span>' : ''}`;
-  return `<div class="mobile-wide-side">${isSwitch || isSteam ? `<span class="mobile-wide-title" title="${escapeHtml(g.cn)}">${escapeHtml(stripLanguageParentheses(g.cn))}</span>` : ''}${hasTranslation ? `<span class="mobile-wide-name" title="${escapeHtml(originalName)}">${escapeHtml(originalName)}</span>` : ''}<div class="mobile-game-price">${priceCell(g,{inlinePlatform:isSteam})}</div>${!isSwitch && badges ? `<div class="mobile-wide-badges">${badges}</div>` : ''}${mobileGameActions(g,{platformLabels:isSwitch ? badges : '',leadingDiscount:isSwitch})}</div>`;
+  const badges = `${isSwitch ? `<span class="edition-badge">${gpText('数字版')}</span>` : ''}${g.hasChinese ? `<span class="lang-chip lang-zh">${gpText('支持中文')}</span>` : ''}`;
+  return `<div class="mobile-wide-side">${isSwitch || isSteam ? `<span class="mobile-wide-title" title="${escapeHtml(title)}">${escapeHtml(title)}</span>` : ''}${hasTranslation ? `<span class="mobile-wide-name" title="${escapeHtml(originalName)}">${escapeHtml(originalName)}</span>` : ''}<div class="mobile-game-price">${priceCell(g,{inlinePlatform:isSteam})}</div>${!isSwitch && badges ? `<div class="mobile-wide-badges">${badges}</div>` : ''}${mobileGameActions(g,{platformLabels:isSwitch ? badges : '',leadingDiscount:isSwitch})}</div>`;
 }
 
 function renderRow(g) {
   const isFreeView = state.view === 'free';
-  const hasOriginalName = stripLanguageParentheses(g.name) !== stripLanguageParentheses(g.cn);
+  const title = stripLanguageParentheses(displayGameName(g));
+  const hasOriginalName = Boolean(g.name && stripLanguageParentheses(g.name) !== title);
   if (g.isGroup) {
     return `
       <tr class="game-group-row">
@@ -6487,19 +6492,19 @@ function renderRow(g) {
         <td>
           <div class="game-cell ${hasOriginalName ? '' : 'no-original-name'}">
             <span class="cover ps-cover" style="background:linear-gradient(135deg,${g.color},#172128)">
-              ${g.image ? `<img ${coverImageAttributes(g.image)} alt="${escapeHtml(g.cn)} 封面" loading="lazy" onerror="this.remove()">` : `<span>${g.cover}</span>`}
+              ${g.image ? `<img ${coverImageAttributes(g.image)} alt="${escapeHtml(gpText('{0} 封面', title))}" loading="lazy" onerror="this.remove()">` : `<span>${g.cover}</span>`}
             </span>
             <div class="game-copy">
-              <span class="game-name">${escapeHtml(stripLanguageParentheses(g.cn))}</span>
+              <span class="game-name">${escapeHtml(title)}</span>
               ${hasOriginalName ? `<span class="game-original">${escapeHtml(stripLanguageParentheses(g.name))}</span>` : ''}
               <div class="mobile-game-price">${groupPriceCell(g)}</div>
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px">
-                ${isPsJp() ? '' : (g.meta ? `<span class="game-meta">${g.meta}</span>` : '')}
-                <button type="button" class="editions-toggle-btn" data-target="drawer-${g.groupId}" aria-expanded="false" title="点击展开/收起该游戏的所有具体版本">
-                  <span>包含 ${g.editions.length} 个版本</span>
+                ${isPsJp() ? '' : (g.meta ? `<span class="game-meta">${escapeHtml(displayGameMeta(g.meta))}</span>` : '')}
+                <button type="button" class="editions-toggle-btn" data-target="drawer-${g.groupId}" aria-expanded="false" title="${gpText('点击展开/收起该游戏的所有具体版本')}">
+                  <span>${gpText('包含 {0} 个版本', g.editions.length)}</span>
                   <span class="toggle-arrow">▼</span>
                 </button>
-                ${g.hasChinese ? `<span class="lang-chip lang-zh">支持中文</span>` : ''}
+                ${g.hasChinese ? `<span class="lang-chip lang-zh">${gpText('支持中文')}</span>` : ''}
                 ${mobileGameActions(g)}
               </div>
             </div>
@@ -6508,23 +6513,23 @@ function renderRow(g) {
         <td><span class="platform-chip">${g.platform}</span></td>
         <td>${groupPriceCell(g)}</td>
         ${!isFreeView ? `<td>${trendCell(g.primaryGame || g)}</td>` : ''}
-        <td><a class="store-link" href="${g.url}" target="_blank" rel="noopener" aria-label="前往官方商店"><svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7M14 11a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/></svg></a></td>
+        <td><a class="store-link" href="${g.url}" target="_blank" rel="noopener" aria-label="${gpText('前往官方商店')}"><svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7M14 11a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/></svg></a></td>
       </tr>
       <tr id="drawer-${g.groupId}" class="edition-drawer-row" hidden>
         <td colspan="${isFreeView ? 5 : 6}" class="edition-drawer-cell">
           <div class="editions-card">
             <div class="editions-card-header">
-              <span><b>${escapeHtml(stripLanguageParentheses(g.cn))}</b> · 全部收录版本 (${g.editions.length} 款)</span>
-              ${!isFreeView ? '<span style="font-size:11px;color:#78939c">点击「历史价格」可查看专属历史走势</span>' : ''}
+              <span><b>${escapeHtml(title)}</b> · ${gpText('全部收录版本 ({0} 款)', g.editions.length)}</span>
+              ${!isFreeView ? `<span style="font-size:11px;color:#78939c">${gpText('点击「历史价格」可查看专属历史走势')}</span>` : ''}
             </div>
             <table class="editions-subtable">
               <thead>
                 <tr>
-                  <th>版本名称</th>
-                  <th>适用平台</th>
-                  <th>实时售价</th>
-                  ${!isFreeView ? '<th class="col-history">历史价格</th>' : ''}
-                  <th>商店</th>
+                  <th>${gpText('版本名称')}</th>
+                  <th>${gpText('适用平台')}</th>
+                  <th>${gpText('实时售价')}</th>
+                  ${!isFreeView ? `<th class="col-history">${gpText('历史价格')}</th>` : ''}
+                  <th>${gpText('商店')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -6532,16 +6537,16 @@ function renderRow(g) {
                   <tr>
                     <td>
                       <div class="edition-tag">
-                        <span class="edition-badge">${escapeHtml(e.editionBadge || e.editionName)}</span>
-                        ${e.langLabel ? `<span class="lang-chip lang-${e.langType}">${escapeHtml(e.langLabel)}</span>` : ''}
-                        ${(isPsJp() && e.hasChinese) ? `<span class="lang-chip lang-zh">支持中文</span>` : ''}
+                        <span class="edition-badge">${escapeHtml(gpText(e.editionBadge || e.editionName))}</span>
+                        ${e.langLabel ? `<span class="lang-chip lang-${e.langType}">${escapeHtml(gpText(e.langLabel))}</span>` : ''}
+                        ${(isPsJp() && e.hasChinese) ? `<span class="lang-chip lang-zh">${gpText('支持中文')}</span>` : ''}
                       </div>
-                      <div class="edition-raw-title">${escapeHtml(stripLanguageParentheses(e.cn || e.rawName || e.name))}</div>
+                      <div class="edition-raw-title">${escapeHtml(stripLanguageParentheses(displayGameName(e) || e.rawName))}</div>
                     </td>
                     <td><span class="platform-chip">${e.platform}</span></td>
                     <td>${priceCell(e)}</td>
                     ${!isFreeView ? `<td>${trendCell(e)}</td>` : ''}
-                    <td><a class="store-link" href="${e.url}" target="_blank" rel="noopener" aria-label="前往官方商店"><svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7M14 11a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/></svg></a></td>
+                    <td><a class="store-link" href="${e.url}" target="_blank" rel="noopener" aria-label="${gpText('前往官方商店')}"><svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7M14 11a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/></svg></a></td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -6563,19 +6568,19 @@ function renderRow(g) {
         <div class="game-cell ${hasOriginalName ? '' : 'no-original-name'}">
           ${isWideCover ? '<div class="wide-cover-left">' : ''}
           <span class="${coverClass}" data-fallback="${escapeHtml(g.cover || 'NS')}" style="background:linear-gradient(135deg,${g.color},#172128)">
-            ${g.image ? `<img ${coverImageAttributes(g.image)} alt="${escapeHtml(g.cn)} 封面" loading="lazy" onerror="this.remove()">` : `<span>${escapeHtml(g.cover || 'NS')}</span>`}
+            ${g.image ? `<img ${coverImageAttributes(g.image)} alt="${escapeHtml(gpText('{0} 封面', title))}" loading="lazy" onerror="this.remove()">` : `<span>${escapeHtml(g.cover || 'NS')}</span>`}
           </span>
           <div class="game-copy">
-            <span class="game-name">${escapeHtml(stripLanguageParentheses(g.cn))}</span>
+            <span class="game-name">${escapeHtml(title)}</span>
             ${hasOriginalName ? `<span class="game-original">${escapeHtml(stripLanguageParentheses(g.name))}</span>` : ''}
             <div class="mobile-game-price">${priceCell(g)}</div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px">
               ${(state.platform.startsWith('switch') || g.platform?.startsWith('Switch') || g.meta === '数字版' || (g.meta && g.meta.includes('下载版')))
-                ? `<span class="edition-badge">数字版</span>`
+                ? `<span class="edition-badge">${gpText('数字版')}</span>`
                 : (isPs && isFreeView
-                  ? (isPsDemoGame(g) ? '<span class="edition-badge">Demo</span>' : '')
-                  : (g.editionBadge ? `<span class="edition-badge">${escapeHtml(g.editionBadge)}</span>` : (isPsJp() ? '' : (g.meta ? `<span class="game-meta">${g.meta}</span>` : ''))))}
-              ${g.hasChinese ? `<span class="lang-chip lang-zh">支持中文</span>` : ''}
+                  ? (isPsDemoGame(g) ? `<span class="edition-badge">${gpText('Demo')}</span>` : '')
+                  : (g.editionBadge ? `<span class="edition-badge">${escapeHtml(gpText(g.editionBadge))}</span>` : (isPsJp() ? '' : (g.meta ? `<span class="game-meta">${escapeHtml(displayGameMeta(g.meta))}</span>` : ''))))}
+              ${g.hasChinese ? `<span class="lang-chip lang-zh">${gpText('支持中文')}</span>` : ''}
               ${mobileGameActions(g)}
             </div>
           </div>
@@ -6586,7 +6591,7 @@ function renderRow(g) {
       <td><span class="platform-chip ${g.platform === 'PS4' ? 'ps4-chip' : ''}">${g.platform}</span></td>
       <td>${priceCell(g)}</td>
       ${!isFreeView ? `<td>${trendCell(g)}</td>` : ''}
-      <td><a class="store-link" href="${g.url||(isPsJp()?'https://store.playstation.com/ja-jp/pages/browse':isPsHk()?'https://store.playstation.com/zh-hant-hk/pages/browse':'https://store-jp.nintendo.com/software/ranking/')}" target="_blank" rel="noopener" aria-label="前往官方商店"><svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7M14 11a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/></svg></a></td>
+      <td><a class="store-link" href="${g.url||(isPsJp()?'https://store.playstation.com/ja-jp/pages/browse':isPsHk()?'https://store.playstation.com/zh-hant-hk/pages/browse':'https://store-jp.nintendo.com/software/ranking/')}" target="_blank" rel="noopener" aria-label="${gpText('前往官方商店')}"><svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7M14 11a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/></svg></a></td>
     </tr>
   `;
 }
@@ -6696,6 +6701,7 @@ function render(){
   if (pageInfo) pageInfo.textContent = `${state.page} / ${state.pageTotal}`;
   if (pagePrev) pagePrev.disabled = state.page <= 1;
   if (pageNext) pageNext.disabled = state.page >= state.pageTotal;
+  const nintendoRegion = gpText(state.nintendoStore === 'hk' ? '港服' : '日服');
   const ranking = nintendoStatus[activeNintendoKey()];
   const steamActiveStatus = state.steamRegion === 'global' ? steamGlobalStatus : steamStatus;
   const capacity = isPs ? paidGames.length : state.platform === 'steam' ? platformGames.filter(x=>!x.isFree).length : isNintendo ? (ranking?.officialLimit || all.length || 50) : (steamActiveStatus?.officialLimit || all.length || 200);
@@ -6708,7 +6714,7 @@ function render(){
   if (loadingRanking) gameRows.setAttribute('aria-busy', 'true');
   else gameRows.removeAttribute('aria-busy');
   if(gameRows.renderedHtml!==rowsHtml){gameRows.innerHTML=rowsHtml;gameRows.renderedHtml=rowsHtml;}
-  $('.rank-col').textContent = '序号';
+  $('.rank-col').textContent = gpText('序号');
 
   $('#emptyState').hidden = loadingRanking || data.length > 0;
   $('.table-scroll').hidden = !loadingRanking && data.length === 0;
@@ -6718,20 +6724,20 @@ function render(){
     const emptyP = $('#emptyState p');
     if (emptyH3 && emptyP) {
       if (state.query) {
-        emptyH3.textContent = '没有找到匹配的游戏';
-        emptyP.textContent = '换个关键词试试看。';
+        emptyH3.textContent = gpText('没有找到匹配的游戏');
+        emptyP.textContent = gpText('换个关键词试试看。');
       } else if (state.view === 'free') {
-        emptyH3.textContent = '当前平台暂无免费榜单游戏';
-        emptyP.textContent = '可切换至「付费排行」或「仅看折扣」查看热门特惠。';
+        emptyH3.textContent = gpText('当前平台暂无免费榜单游戏');
+        emptyP.textContent = gpText('可切换至「付费排行」或「仅看折扣」查看热门特惠。');
       } else if (state.view === 'deals') {
-        emptyH3.textContent = '暂无正在打折的游戏';
-        emptyP.textContent = '请稍后刷新或查看热销榜。';
+        emptyH3.textContent = gpText('暂无正在打折的游戏');
+        emptyP.textContent = gpText('请稍后刷新或查看热销榜。');
       } else if (state.view === 'ps4') {
-        emptyH3.textContent = '暂无仅支持 PS4 的游戏';
-        emptyP.textContent = '可切换至「港服」查看支持 PS5 的热门游戏。';
+        emptyH3.textContent = gpText('暂无仅支持 PS4 的游戏');
+        emptyP.textContent = gpText('可切换至「港服」查看支持 PS5 的热门游戏。');
       } else {
-        emptyH3.textContent = '没有找到游戏';
-        emptyP.textContent = '换个关键词试试看。';
+        emptyH3.textContent = gpText('没有找到游戏');
+        emptyP.textContent = gpText('换个关键词试试看。');
       }
     }
   }
@@ -6742,16 +6748,16 @@ function render(){
 
   if (state.view === 'free') {
     $('#gameCount').textContent = String(isPs || state.platform === 'steam' ? capacity : freeGames.length);
-    $('#resultSummary').textContent = `显示 ${pageStart}-${pageEnd} / ${state.filteredCount} 款免费游戏`;
+    $('#resultSummary').textContent = gpText('显示 {0} / {1} 款免费游戏', `${pageStart}-${pageEnd}`, state.filteredCount);
   } else if (state.view === 'deals') {
     $('#gameCount').textContent = String(isPs || state.platform === 'steam' ? capacity : deals.length);
-    $('#resultSummary').textContent = isJp ? `显示 ${pageStart}-${pageEnd} / ${state.filteredCount} 款日服特惠游戏` : isHk || isNintendoHk() ? `显示 ${pageStart}-${pageEnd} / ${state.filteredCount} 款港服特惠游戏` : `显示 ${pageStart}-${pageEnd} / ${state.filteredCount} 款折扣游戏`;
+    $('#resultSummary').textContent = isJp ? gpText('显示 {0} / {1} 款日服特惠游戏', `${pageStart}-${pageEnd}`, state.filteredCount) : isHk || isNintendoHk() ? gpText('显示 {0} / {1} 款港服特惠游戏', `${pageStart}-${pageEnd}`, state.filteredCount) : gpText('显示 {0} / {1} 款折扣游戏', `${pageStart}-${pageEnd}`, state.filteredCount);
   } else if (state.view === 'ps4') {
     $('#gameCount').textContent = String(isPs || state.platform === 'steam' ? capacity : data.length);
-    $('#resultSummary').textContent = `显示 ${pageStart}-${pageEnd} / ${state.filteredCount} 款仅支持 PS4 游戏`;
+    $('#resultSummary').textContent = gpText('显示 {0} / {1} 款仅支持 PS4 游戏', `${pageStart}-${pageEnd}`, state.filteredCount);
   } else {
     $('#gameCount').textContent = String(capacity);
-    $('#resultSummary').textContent = isJp ? `显示 ${pageStart}-${pageEnd} / ${state.filteredCount} 款日服热门游戏` : isHk ? `显示 ${pageStart}-${pageEnd} / ${state.filteredCount} 款热门游戏（已自动合并各语言与版本）` : isNintendo ? `显示 ${pageStart}-${pageEnd} / ${state.filteredCount} 款${state.nintendoStore === 'hk' ? '港服' : '日服'}榜单游戏` : `显示 ${pageStart}-${pageEnd} / ${state.filteredCount} 款付费游戏`;
+    $('#resultSummary').textContent = isJp ? gpText('显示 {0} / {1} 款日服热门游戏', `${pageStart}-${pageEnd}`, state.filteredCount) : isHk ? gpText('显示 {0} / {1} 款热门游戏（已自动合并各语言与版本）', `${pageStart}-${pageEnd}`, state.filteredCount) : isNintendo ? gpText('显示 {0} / {1} 款{2}榜单游戏', `${pageStart}-${pageEnd}`, state.filteredCount, nintendoRegion) : gpText('显示 {0} / {1} 款付费游戏', `${pageStart}-${pageEnd}`, state.filteredCount);
   }
 
   // 剔除免费游戏后的付费游戏总列表，未打折的按 0% 计入平均
@@ -6762,44 +6768,38 @@ function render(){
   if (discountRateEl) discountRateEl.textContent = `-${avgDiscountRate}%`;
   const discountRateSubEl = $('#discountRateSub');
   if (discountRateSubEl) {
-    discountRateSubEl.textContent = `共 ${paidRankingList.length} 款游戏`;
+    discountRateSubEl.textContent = gpText('共 {0} 款游戏', paidRankingList.length);
     discountRateSubEl.style.display = '';
   }
 
   const best = deals[0];
   $('#bestDiscount').textContent = best ? `-${best.discount}%` : '—';
-  $('#bestDealName').textContent = best?.cn || '暂无折扣';
-  $('#bestDealPrice').innerHTML = best ? `<del>${money(best.old)}</del> ${money(best.price)}<span class="cny-inline">≈ ${cny(best.price)}</span>` : '等待更新';
-  $('#discountedCount').innerHTML = `${deals.length} <small>款</small>`;
+  $('#bestDealName').textContent = best ? displayGameName(best) : gpText('暂无折扣');
+  $('#bestDealPrice').innerHTML = best ? `<del>${money(best.old)}</del> ${money(best.price)}<span class="cny-inline">≈ ${cny(best.price)}</span>` : gpText('等待更新');
+  $('#discountedCount').innerHTML = `${deals.length}<small>${gpText('款')}</small>`;
 
   const steam = state.platform === 'steam', code = currency(), rate = state.rates[code] || 1;
-  $('#tableKicker').textContent = isNintendo
-    ? (state.platform === 'switch2' ? 'NINTENDO eSHOP' : 'NINTENDO eSHOP')
-    : isPs
-    ? 'PLAYSTATION STORE'
-    : steam
-    ? 'STEAM STORE'
-    : 'GAME STORE';
+  $('#tableKicker').textContent = isNintendo ? gpText('Nintendo eShop') : isPs ? 'PlayStation Store' : steam ? 'Steam' : gpText('商店');
 
   if (state.view === 'ps4') {
-    $('#tableTitle').textContent = 'PS4 精选 · 仅支持 PS4 世代版本';
+    $('#tableTitle').textContent = gpText('PS4 精选 · 仅支持 PS4 世代版本');
   } else if (state.view === 'free') {
-    $('#tableTitle').textContent = isJp ? 'PS5 免费下载专区' : isHk ? 'PS5 免费下载专区' : steam ? 'Steam 热门免费游戏专区' : `Switch ${state.nintendoStore === 'hk' ? '港服' : '日服'}免费游戏专区`;
+    $('#tableTitle').textContent = isJp ? gpText('PS5 免费下载专区') : isHk ? gpText('PS5 免费下载专区') : steam ? gpText('Steam 热门免费游戏专区') : gpText('Switch {0}免费游戏专区', nintendoRegion);
   } else if (state.view === 'deals') {
-    $('#tableTitle').textContent = isJp ? (state.includePs4 ? 'PS5 & PS4 特惠折扣' : 'PS5 特惠折扣') : isHk ? (state.includePs4 ? 'PS5 & PS4 特惠折扣' : 'PS5 特惠折扣') : steam ? 'Steam 特惠折扣榜' : `Switch ${state.nintendoStore === 'hk' ? '港服' : '日服'}特惠折扣榜`;
+    $('#tableTitle').textContent = isJp ? (state.includePs4 ? gpText('PS5 & PS4 特惠折扣') : gpText('PS5 特惠折扣')) : isHk ? (state.includePs4 ? gpText('PS5 & PS4 特惠折扣') : gpText('PS5 特惠折扣')) : steam ? gpText('Steam 特惠折扣榜') : gpText('Switch {0}特惠折扣榜', nintendoRegion);
   } else {
-    $('#tableTitle').textContent = isJp ? (state.includePs4 ? 'PS5 & PS4 日服商店浏览列表' : 'PS5 日服商店浏览列表') : isHk ? (state.includePs4 ? 'PS5 & PS4 港服商店浏览列表' : 'PS5 港服商店浏览列表') : steam ? (state.steamRegion==='global'?'Steam 全球热销榜 · 付费前 200':'Steam 中国区热销榜 · 付费前 200') : `Switch ${state.platform === 'switch2' ? '2' : '1'} ${state.nintendoStore === 'hk' ? '港服' : '日服'}网页排行榜 · ${all.length} 条`;
+    $('#tableTitle').textContent = isJp ? (state.includePs4 ? gpText('PS5 & PS4 日服商店浏览列表') : gpText('PS5 日服商店浏览列表')) : isHk ? (state.includePs4 ? gpText('PS5 & PS4 港服商店浏览列表') : gpText('PS5 港服商店浏览列表')) : steam ? (state.steamRegion==='global'?gpText('Steam 全球热销榜 · 付费前 200'):gpText('Steam 中国区热销榜 · 付费前 200')) : gpText('Switch {0} {1}网页排行榜 · {2} 条', state.platform === 'switch2' ? '2' : '1', nintendoRegion, all.length);
   }
 
-  $('#regionPill').textContent = isHk || isNintendoHk() ? 'HK · HKD → CNY' : (isJp || isNintendo) ? 'JP · JPY → CNY' : steam && state.steamRegion==='global' ? 'GLOBAL · 中国区参考价' : 'CN · CNY';
-  $('#rateValue').textContent = steam ? (state.steamRegion==='global'?'全球排名 · 中国区参考价':'Steam 国区使用人民币定价') : `1 ${code} = ${rate.toFixed(code==='JPY'?5:4)} CNY`;
-  $('#rateUpdated').textContent = steam ? (state.steamRegion==='global'?'全球热销名次与中国区售价分别采集':'无需换汇 · 结算以 Steam 为准') : state.rateUpdated ? `${state.rateSource} · ${new Date(state.rateUpdated).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}` : '正在获取最新汇率…';
-  $('#rateBadge').textContent = steam ? '人民币' : state.rateStale ? '缓存汇率' : '已更新';
+  $('#regionPill').textContent = isHk || isNintendoHk() ? 'HK · HKD → CNY' : (isJp || isNintendo) ? 'JP · JPY → CNY' : steam && state.steamRegion==='global' ? gpText('GLOBAL · 中国区参考价') : 'CN · CNY';
+  $('#rateValue').textContent = steam ? (state.steamRegion==='global'?gpText('全球排名 · 中国区参考价'):gpText('Steam 国区使用人民币定价')) : `1 ${code} = ${rate.toFixed(code==='JPY'?5:4)} CNY`;
+  $('#rateUpdated').textContent = steam ? (state.steamRegion==='global'?gpText('全球热销名次与中国区售价分别采集'):gpText('无需换汇 · 结算以 Steam 为准')) : state.rateUpdated ? `${gpText(state.rateSource)} · ${new Date(state.rateUpdated).toLocaleString(gamePulseLocale,{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}` : gpText('正在获取最新汇率…');
+  $('#rateBadge').textContent = steam ? gpText('人民币') : state.rateStale ? gpText('缓存汇率') : gpText('已更新');
   $('#rateBadge').classList.toggle('stale', !steam && state.rateStale);
-  $('#rateCardTitle').textContent = steam ? '价格口径' : '实时汇率';
+  $('#rateCardTitle').textContent = steam ? gpText('价格口径') : gpText('实时汇率');
   $('#rateCardNote').textContent = steam
-    ? (state.steamRegion === 'global' ? '排名来自 Steam 全球榜，售价是中国区参考价；部分游戏可能未在中国区定价。' : '售价按 Steam 中国区展示，结算请以商店页面为准。')
-    : isNintendo ? (ranking?.sourceNote || (isNintendoHk() ? '网页商店排行榜，含游戏与追加内容；与主机 eShop 前100名不同。' : `日服网页排行榜当前提供 ${all.length} 条；与主机 eShop 前100名不同。`)) : '人民币为实时估算价，支付金额可能受发卡行汇率及手续费影响。';
+    ? (state.steamRegion === 'global' ? gpText('排名来自 Steam 全球榜，售价是中国区参考价；部分游戏可能未在中国区定价。') : gpText('售价按 Steam 中国区展示，结算请以商店页面为准。'))
+    : isNintendo ? ((gamePulseLocale === 'zh-CN' ? ranking?.sourceNote : '') || (isNintendoHk() ? gpText('网页商店排行榜，含游戏与追加内容；与主机 eShop 前100名不同。') : gpText('日服网页排行榜当前提供 {0} 条；与主机 eShop 前100名不同。', all.length))) : gpText('人民币为实时估算价，支付金额可能受发卡行汇率及手续费影响。');
   const sStatus = $('#sourceStatus');
   const lUpdated = $('#lastUpdated');
   const sourceTag = $('#sourceTag');
@@ -6809,25 +6809,25 @@ function render(){
   let isStale = false;
 
   if (isNintendo) {
-    sourceLabel = `Nintendo 网页榜 ${state.nintendoStore === 'hk' ? '港服' : '日服'} (${state.platform === 'switch2' ? 'Switch 2' : 'Switch 1'})`;
+    sourceLabel = gpText('Nintendo 网页榜 {0} ({1})', nintendoRegion, state.platform === 'switch2' ? 'Switch 2' : 'Switch 1');
     if (ranking?.updatedAt) {
       sourceTime = formatSourceTime(ranking.updatedAt);
       isStale = Boolean(ranking.stale);
     }
   } else if (isJp) {
-    sourceLabel = 'PlayStation 5 日服';
+    sourceLabel = gpText('PlayStation 5 日服');
     if (ps5JpStatus?.updatedAt) {
       sourceTime = formatSourceTime(ps5JpStatus.updatedAt);
       isStale = Boolean(ps5JpStatus.stale);
     }
   } else if (isHk) {
-    sourceLabel = isPs4View ? 'PlayStation 4 港服' : 'PlayStation 5 港服';
+    sourceLabel = isPs4View ? gpText('PlayStation 4 港服') : gpText('PlayStation 5 港服');
     if (ps5Status?.updatedAt) {
       sourceTime = formatSourceTime(ps5Status.updatedAt);
       isStale = Boolean(ps5Status.stale);
     }
   } else {
-    sourceLabel = state.steamRegion === 'global' ? 'Steam 全球榜' : 'Steam 中国区';
+    sourceLabel = state.steamRegion === 'global' ? gpText('Steam 全球榜') : gpText('Steam 中国区');
     if (steamActiveStatus?.updatedAt) {
       sourceTime = formatSourceTime(steamActiveStatus.updatedAt);
       isStale = Boolean(steamActiveStatus.stale);
@@ -6835,16 +6835,17 @@ function render(){
   }
 
   if (lUpdated) {
-    lUpdated.textContent = sourceTime ? `来源时间：${sourceTime} (${sourceLabel})` : `数据来源：${sourceLabel}`;
-    lUpdated.title = `数据来源：${sourceLabel}\n上次采集时间：${sourceTime || '刚刚'}\n状态：${isStale ? '已使用缓存数据' : '官方同步最新'}`;
+    lUpdated.textContent = sourceTime ? gpText('来源时间：{0} ({1})', sourceTime, sourceLabel) : gpText('数据来源：{0}', sourceLabel);
+    lUpdated.title = [gpText('数据来源：{0}', sourceLabel), gpText('上次采集时间：{0}', sourceTime || gpText('刚刚')),
+      gpText('状态：{0}', gpText(isStale ? '已使用缓存数据' : '官方同步最新'))].join('\n');
   }
   if (sourceTag) {
-    sourceTag.textContent = isStale ? '缓存数据' : '官方直采';
+    sourceTag.textContent = isStale ? gpText('缓存数据') : gpText('官方直采');
     sourceTag.style.color = isStale ? '#ffb347' : 'var(--mint)';
     sourceTag.style.background = isStale ? 'rgba(255,179,71,.12)' : 'rgba(var(--accent-rgb),.08)';
   }
   if (sStatus) {
-    sStatus.textContent = isStale ? `${sourceLabel} 缓存` : `${sourceLabel} 官方数据`;
+    sStatus.textContent = isStale ? gpText('{0} 缓存', sourceLabel) : gpText('{0} 官方数据', sourceLabel);
   }
   renderRefreshNotice();
   if (!visibleHistoryTimer) visibleHistoryTimer=setTimeout(()=>{
@@ -6861,24 +6862,24 @@ async function refresh({notify=false,silent=false}={}){
   if(btn && !silent){btn.disabled=true;btn.classList.add('loading');}
   const sStatus=$('#sourceStatus');
   const lUpdated=$('#lastUpdated');
-  if(sStatus && !silent) sStatus.textContent='正在读取最新缓存…';
-  if(lUpdated && !silent) lUpdated.textContent='正在同步已发布的榜单…';
+  if(sStatus && !silent) sStatus.textContent=gpText('正在读取最新缓存…');
+  if(lUpdated && !silent) lUpdated.textContent=gpText('正在同步已发布的榜单…');
   const groups=[
     ['NS1',[
-      ['日服',()=>fetchNintendoRanking('switch1')],
-      ['港服',()=>fetchNintendoRanking('switch1_hk')]
+      [gpText('日服'),()=>fetchNintendoRanking('switch1')],
+      [gpText('港服'),()=>fetchNintendoRanking('switch1_hk')]
     ]],
     ['NS2',[
-      ['日服',()=>fetchNintendoRanking('switch2')],
-      ['港服',()=>fetchNintendoRanking('switch2_hk')]
+      [gpText('日服'),()=>fetchNintendoRanking('switch2')],
+      [gpText('港服'),()=>fetchNintendoRanking('switch2_hk')]
     ]],
     ['PS5',[
-      ['港服',()=>fetchPs5Ranking()],
-      ['日服',()=>fetchPs5JpRanking()]
+      [gpText('港服'),()=>fetchPs5Ranking()],
+      [gpText('日服'),()=>fetchPs5JpRanking()]
     ]],
     ['Steam',[
-      ['中国区',()=>fetchSteamRanking()],
-      ['全球',()=>fetchSteamRanking({region:'global'})]
+      [gpText('中国区'),()=>fetchSteamRanking()],
+      [gpText('全球'),()=>fetchSteamRanking({region:'global'})]
     ]]
   ];
   try{

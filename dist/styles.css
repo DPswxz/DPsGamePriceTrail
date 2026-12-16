@@ -727,3 +727,33 @@ select[hidden]{display:none!important}
     background-position: 50% 0;
   }
 }
+
+.topbar .language-select {
+  margin-inline-start: auto;
+  max-width: 12rem;
+  flex: 0 1 auto;
+  color: var(--text);
+  font-family: inherit;
+}
+
+.topbar .theme-control { margin-inline-start: 0; }
+
+html:lang(ja) body {
+  font-family: system-ui, "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
+  line-break: strict;
+}
+
+html:lang(ja) :is(button, select, input) { font-family: inherit; }
+html:not(:lang(zh)) .intro h1 { letter-spacing: -.025em; line-height: 1.15; }
+html:lang(ja) .intro h1 { letter-spacing: 0; }
+html:lang(ja) .intro h1 span { margin-inline-start: 0; }
+html:not(:lang(zh)) .modal-metric .m-label { overflow-wrap: anywhere; }
+html:not(:lang(zh)) .archive-copy small { white-space: normal; }
+
+@media (max-width: 760px) {
+  .topbar { gap: 8px; }
+  .topbar .language-select { min-width: 0; max-width: 51%; padding-inline-start: 8px; }
+  .topbar .theme-button { padding-inline: 9px; }
+  .topbar .theme-button > span { display: none; }
+  html:not(:lang(zh)) .table-heading { gap: 8px; }
+}

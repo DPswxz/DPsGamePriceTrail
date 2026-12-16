@@ -46,8 +46,8 @@
     });
   }
   // 保留原 select 的事件接口，用自定义菜单呈现交互。
-  for (const select of document.querySelectorAll('select')) {
-    const label = select.getAttribute('aria-label') || '选择';
+  for (const select of document.querySelectorAll('select:not([data-native-select])')) {
+    const label = select.getAttribute('aria-label') || gpText('选择');
     const wrapper = document.createElement('div');
     wrapper.className = 'sort-picker';
     const trigger = document.createElement('button');

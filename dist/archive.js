@@ -3,8 +3,8 @@
   if(!modal||!button)return;
   const search=document.querySelector('#archiveSearch'),platform=document.querySelector('#archivePlatform'),presence=document.querySelector('#archivePresence');
   const rows=document.querySelector('#archiveRows'),prev=document.querySelector('#archivePrev'),next=document.querySelector('#archiveNext');
-  const labels={switch1:'Switch 1 日服',switch2:'Switch 2 日服',switch1_hk:'Switch 1 港服',switch2_hk:'Switch 2 港服',
-    ps5_hk:'PlayStation 港服',ps5_jp:'PlayStation 日服',steam:'Steam 中国区',steam_global:'Steam 全球'};
+  const labels={switch1:gpText('Switch 1 日服'),switch2:gpText('Switch 2 日服'),switch1_hk:gpText('Switch 1 港服'),switch2_hk:gpText('Switch 2 港服'),
+    ps5_hk:gpText('PlayStation 港服'),ps5_jp:gpText('PlayStation 日服'),steam:gpText('Steam 中国区'),steam_global:gpText('Steam 全球')};
   const cache=new Map(),tabs=[...modal.querySelectorAll('[data-archive-platform]')];
   const regions={switch:['switch1','switch1_hk','switch2','switch2_hk'],ps5:['ps5_hk','ps5_jp'],steam:['steam','steam_global']};
   let page=1,pages=1,games=[],request,debounce,initialized=false;
@@ -51,21 +51,21 @@
       }
       if(request!==controller)return;
       games=data.games;page=data.page;pages=data.pages;
-      document.querySelector('#archiveStats').textContent=`累计 ${data.stats.total} 条平台 / 区服记录 · 在榜 ${data.stats.current} · 已退榜 ${data.stats.exited}`;
+      document.querySelector('#archiveStats').textContent=gpText('累计 {0} 条平台 / 区服记录 · 在榜 {1} · 已退榜 {2}', data.stats.total, data.stats.current, data.stats.exited);
       rows.innerHTML=games.length?games.map((game,index)=>{
-        const title=game.cn||game.name,original=title!==game.name?`<span class="archive-original">${escapeHtml(game.name)}</span>`:'';
+        const title=displayGameName(game),original=gameOriginalName(game)?`<span class="archive-original">${escapeHtml(game.name)}</span>`:'';
         return `<article class="archive-game${game.historyPlatform?.startsWith('steam')?' archive-game-steam':''}"><div class="archive-cover">${game.image?`<img ${coverImageAttributes(game.image)} alt="${escapeHtml(title)}" loading="lazy" onerror="this.remove()">`:''}</div>
           <div class="archive-copy"><strong title="${escapeHtml(title)}">${escapeHtml(title)}</strong>${original}
-            <span class="archive-meta">${escapeHtml(labels[game.historyPlatform]||game.historyPlatform)} · <span class="${game.inRanking?'archive-current':''}">${game.inRanking?'在榜':'已退榜'}</span></span>
-            <small>建档 ${formatSourceTime(game.firstSeen)} · 最后记录 ${formatSourceTime(game.lastSeen)}</small></div>
-          <div class="archive-price"><small>最近记录</small><b>${escapeHtml(gameRecordMoney(game,game.price))}</b><button type="button" data-archive-index="${index}" ${game.recordCount?'':'disabled'}>${game.recordCount?'走势':'暂无价格记录'}</button></div></article>`;
-      }).join(''):'<p class="archive-empty">没有匹配的记录</p>';
-      document.querySelector('#archiveSummary').textContent=`共 ${data.total} 条记录`;
+            <span class="archive-meta">${escapeHtml(labels[game.historyPlatform]||game.historyPlatform)} · <span class="${game.inRanking?'archive-current':''}">${gpText(game.inRanking?'在榜':'已退榜')}</span></span>
+            <small>${gpText('建档 {0} · 最后记录 {1}', formatSourceTime(game.firstSeen), formatSourceTime(game.lastSeen))}</small></div>
+          <div class="archive-price"><small>${gpText('最近记录')}</small><b>${escapeHtml(gameRecordMoney(game,game.price))}</b><button type="button" data-archive-index="${index}" ${game.recordCount?'':'disabled'}>${gpText(game.recordCount?'走势':'暂无价格记录')}</button></div></article>`;
+      }).join(''):`<p class="archive-empty">${gpText('没有匹配的记录')}</p>`;
+      document.querySelector('#archiveSummary').textContent=gpText('共 {0} 条记录', data.total);
       document.querySelector('#archivePage').textContent=`${page} / ${pages}`;
       rows.scrollTop=0;prev.disabled=page<=1;next.disabled=page>=pages;
     } catch(error) {
       if(controller.signal.aborted||request!==controller)return;
-      rows.innerHTML='<p class="archive-empty">暂时无法读取游戏档案，请稍后重新打开。</p>';
+      rows.innerHTML=`<p class="archive-empty">${gpText('暂时无法读取游戏档案，请稍后重新打开。')}</p>`;
     } finally {if(request===controller)rows.removeAttribute('aria-busy');}
   }
   function close() {
