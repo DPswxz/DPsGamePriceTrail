@@ -23,7 +23,7 @@ const gamePulseMessages = {
   "蓝色": ["Blue", "ブルー"],
   "绿色": ["Green", "グリーン"],
   "语言": ["Language", "言語"],
-  "跟随浏览器": ["Auto", "ブラウザーの設定"],
+  "语言：{0}": ["Language: {0}", "言語：{0}"],
   "游戏价格": ["Game Price", "ゲーム価格"],
   "观测站": ["Tracker", "トラッカー"],
   "一眼掌握 Nintendo 日服与港服、Steam 中国区与全球热销榜，以及 PlayStation 港服/日服折扣。价格仅供参考，结算请以官方商店为准。": ["Track Nintendo and PlayStation prices in Japan and Hong Kong, plus Steam’s China and global charts. Check the official store for the final price.", "Nintendo と PlayStation の日本・香港ストアの価格に加え、Steam の中国・グローバル売上ランキングをチェックできます。購入時の価格は各ストアでご確認ください。"],
@@ -54,8 +54,7 @@ const gamePulseMessages = {
   "按排名": ["Rank", "ランキング順"],
   "价格从低到高": ["Price: low to high", "価格が安い順"],
   "折扣力度": ["Biggest discount", "割引率が高い順"],
-  "NINTENDO eSHOP · 日本": ["Nintendo eShop · Japan", "ニンテンドーeショップ · 日本"],
-  "Switch 1 / 2 数字版销量榜": ["Switch 1 / 2 download charts", "Switch 1 / 2 ダウンロードランキング"],
+  "Switch 1 日服网页排行榜 · 50 条": ["Switch 1 web chart · Japan · 50 entries", "Switch 1 Web ランキング · 日本 · 50件"],
   "排名": ["Rank", "順位"],
   "序号": ["#", "No."],
   "游戏": ["Game", "タイトル"],
@@ -104,9 +103,8 @@ const gamePulseMessages = {
   "Nintendo 日服/港服、PlayStation 港服/日服及 Steam 榜单均来自官方商店。Steam 全球榜使用全球排名和中国区参考价。": ["Ranking data comes from official stores. The Steam global chart displays global rankings and reference prices from China.", "ランキングや掲載順は各公式ストアに基づきます。Steam のグローバルランキングには、中国ストアの参考価格を表示します。"],
   "查看曾进入榜单的所有游戏": ["Browse every game tracked in the charts", "これまでにランクインしたタイトルを見る"],
   "打开游戏档案": ["Open game archive", "タイトル履歴を見る"],
-  "网站技术与支持": ["Site credits and support", "サイト運営・サポート"],
+  "网站技术": ["Site credits", "サイトの技術情報"],
   "Powered by": ["Powered by", "配信基盤"],
-  "Buy me a coffee": ["Buy me a coffee", "サイトの運営を支援"],
   "历史价格走势监测": ["Price history", "価格の推移"],
   "关闭弹窗": ["Close price history", "価格履歴を閉じる"],
   "游戏名称": ["Game title", "タイトル"],
@@ -192,7 +190,6 @@ const gamePulseMessages = {
   "前往官方商店": ["Open official store", "公式ストアを開く"],
   "商店": ["Store", "ストア"],
   "数字版": ["Digital download", "ダウンロード版"],
-  "支持中文": ["Chinese supported", "中国語対応"],
   "点击展开/收起该游戏的所有具体版本": ["Toggle all editions", "エディション一覧の表示を切り替える"],
   "包含 {0} 个版本": ["{0} editions", "{0}種類のエディション"],
   "全部收录版本 ({0} 款)": ["Tracked editions ({0})", "掲載エディション（{0}件）"],
@@ -345,19 +342,6 @@ function localizeGamePulsePage() {
   for (const element of document.querySelectorAll('[data-l10n-attrs]')) {
     for (const name of element.dataset.l10nAttrs.split(' ')) element.setAttribute(name, gpText(element.getAttribute(name)));
   }
-  const picker = document.getElementById('languageSelect');
-  picker.value = gamePulseStoredLanguage;
-  picker.options[0].textContent = `${gpText('跟随浏览器')} · ${[...picker.options].find(option => option.value === gamePulseLocale).textContent}`;
-  picker.addEventListener('change', () => {
-    try {
-      if (picker.value) localStorage.setItem(gamePulseLanguageKey, picker.value);
-      else localStorage.removeItem(gamePulseLanguageKey);
-    } catch {
-      picker.value = gamePulseStoredLanguage;
-      return;
-    }
-    location.reload();
-  });
 }
 
 function displayGameName(game) {

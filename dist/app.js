@@ -5925,6 +5925,12 @@ async function scheduleNextRefresh() {
 }
 const $=s=>document.querySelector(s); const $$=s=>[...document.querySelectorAll(s)];
 const rankingSkeleton = $('#gameRows').cloneNode(true);
+let languageChanging = false;
+
+function prepareLanguageSwitch() {
+  languageChanging = true;
+  render();
+}
 const isPsPlatform = p => p === 'ps5' || p === 'ps4';
 const isPsHk = () => (state.platform === 'ps5' && state.psStore === 'hk') || state.platform === 'ps4';
 const isPsJp = () => state.platform === 'ps5' && state.psStore === 'jp';
@@ -6471,13 +6477,19 @@ function mobileGameActions(g,{hidePlatform=false,platformLabels='',leadingDiscou
   return `<span class="mobile-game-actions">${leadingDiscount && g.discount ? `<span class="deal-chip">-${g.discount}%</span>` : ''}${hidePlatform ? '' : `<span class="mobile-platform-line"><span class="mobile-platform">${escapeHtml(g.platform || '')}</span>${platformLabels}</span>`}<a href="${escapeHtml(url)}" target="_blank" rel="noopener" aria-label="${gpText('前往官方商店')}">${gpText('商店')} <svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7M14 11a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/></svg></a>${state.view === 'free' ? '' : trendCell(g.primaryGame || g)}</span>`;
 }
 
+function chineseSupportBadge(game) {
+  return gamePulseLocale === 'zh-CN' && game.hasChinese
+    ? '<span class="lang-chip lang-zh">支持中文</span>'
+    : '';
+}
+
 function mobileWideSide(g) {
   const originalName = stripLanguageParentheses(g.name);
   const title = stripLanguageParentheses(displayGameName(g));
   const hasTranslation = Boolean(originalName && title !== originalName);
   const isSwitch = g.platform?.startsWith('Switch');
   const isSteam = g.platform === 'PC';
-  const badges = `${isSwitch ? `<span class="edition-badge">${gpText('数字版')}</span>` : ''}${g.hasChinese ? `<span class="lang-chip lang-zh">${gpText('支持中文')}</span>` : ''}`;
+  const badges = `${isSwitch ? `<span class="edition-badge">${gpText('数字版')}</span>` : ''}${chineseSupportBadge(g)}`;
   return `<div class="mobile-wide-side">${isSwitch || isSteam ? `<span class="mobile-wide-title" title="${escapeHtml(title)}">${escapeHtml(title)}</span>` : ''}${hasTranslation ? `<span class="mobile-wide-name" title="${escapeHtml(originalName)}">${escapeHtml(originalName)}</span>` : ''}<div class="mobile-game-price">${priceCell(g,{inlinePlatform:isSteam})}</div>${!isSwitch && badges ? `<div class="mobile-wide-badges">${badges}</div>` : ''}${mobileGameActions(g,{platformLabels:isSwitch ? badges : '',leadingDiscount:isSwitch})}</div>`;
 }
 
@@ -6504,7 +6516,7 @@ function renderRow(g) {
                   <span>${gpText('包含 {0} 个版本', g.editions.length)}</span>
                   <span class="toggle-arrow">▼</span>
                 </button>
-                ${g.hasChinese ? `<span class="lang-chip lang-zh">${gpText('支持中文')}</span>` : ''}
+                ${chineseSupportBadge(g)}
                 ${mobileGameActions(g)}
               </div>
             </div>
@@ -6539,7 +6551,7 @@ function renderRow(g) {
                       <div class="edition-tag">
                         <span class="edition-badge">${escapeHtml(gpText(e.editionBadge || e.editionName))}</span>
                         ${e.langLabel ? `<span class="lang-chip lang-${e.langType}">${escapeHtml(gpText(e.langLabel))}</span>` : ''}
-                        ${(isPsJp() && e.hasChinese) ? `<span class="lang-chip lang-zh">${gpText('支持中文')}</span>` : ''}
+                        ${isPsJp() ? chineseSupportBadge(e) : ''}
                       </div>
                       <div class="edition-raw-title">${escapeHtml(stripLanguageParentheses(displayGameName(e) || e.rawName))}</div>
                     </td>
@@ -6580,7 +6592,7 @@ function renderRow(g) {
                 : (isPs && isFreeView
                   ? (isPsDemoGame(g) ? `<span class="edition-badge">${gpText('Demo')}</span>` : '')
                   : (g.editionBadge ? `<span class="edition-badge">${escapeHtml(gpText(g.editionBadge))}</span>` : (isPsJp() ? '' : (g.meta ? `<span class="game-meta">${escapeHtml(displayGameMeta(g.meta))}</span>` : ''))))}
-              ${g.hasChinese ? `<span class="lang-chip lang-zh">${gpText('支持中文')}</span>` : ''}
+              ${chineseSupportBadge(g)}
               ${mobileGameActions(g)}
             </div>
           </div>
@@ -6706,7 +6718,7 @@ function render(){
   const steamActiveStatus = state.steamRegion === 'global' ? steamGlobalStatus : steamStatus;
   const capacity = isPs ? paidGames.length : state.platform === 'steam' ? platformGames.filter(x=>!x.isFree).length : isNintendo ? (ranking?.officialLimit || all.length || 50) : (steamActiveStatus?.officialLimit || all.length || 200);
   const rankingKey = isNintendo ? activeNintendoKey() : isPs ? (isJp ? 'ps5_jp' : 'ps5') : activeSteamKey();
-  const loadingRanking = !all.length && pendingStartupRankings.has(rankingKey);
+  const loadingRanking = languageChanging || (!all.length && pendingStartupRankings.has(rankingKey));
   const rowsHtml = loadingRanking
     ? renderRankingSkeleton(state.platform === 'steam' ? 'steam-cover' : isNintendoHk() ? 'hk-cover' : isPs ? 'ps-cover' : '')
     : data.map(renderRow).join('');

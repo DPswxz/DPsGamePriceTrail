@@ -511,7 +511,7 @@ th.col-history[hidden], td.col-history[hidden] { display: none !important; }
 .price-chart-tooltip{width:190px;text-align:center;contain:layout paint}
 @media(max-width:600px){.archive-platform-tabs{padding:0 12px 10px}.ambient{display:none}.topbar{backdrop-filter:none;background:var(--panel)}}
 
-.site-credit{margin-top:16px;padding:12px 0;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 12px;color:var(--muted);font-size:12px;line-height:21px}.site-credit>span{white-space:nowrap}.credit-divider{opacity:.5}.site-credit a{color:var(--mint);text-decoration:none}.site-credit a:hover{text-decoration:underline}.site-credit a:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.site-credit{margin-top:16px;padding:12px 0;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 12px;color:var(--muted);font-size:12px;line-height:21px}.site-credit>span{white-space:nowrap}.site-credit a{color:var(--mint);text-decoration:none}.site-credit a:hover{text-decoration:underline}.site-credit a:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
 @media(max-width:380px){.site-credit{gap:4px 8px;font-size:11px}}
 
 /* 按图形实际轮廓校准视觉大小，宽标志保留原始比例。 */
@@ -728,15 +728,88 @@ select[hidden]{display:none!important}
   }
 }
 
-.topbar .language-select {
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-inline-start: auto;
-  max-width: 12rem;
-  flex: 0 1 auto;
-  color: var(--text);
-  font-family: inherit;
+  flex: none;
 }
 
-.topbar .theme-control { margin-inline-start: 0; }
+.topbar-actions .theme-control { margin-inline-start: 0; }
+.language-control { position: relative; }
+
+.language-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  min-width: 74px;
+  padding-inline: 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--panel2);
+  color: var(--text);
+  cursor: pointer;
+  font: 700 14px/1 "DM Mono", ui-monospace, monospace;
+}
+
+.language-button .button-icon { color: var(--muted); }
+.language-button:is(:hover, [aria-expanded="true"]) { border-color: var(--tone-33); }
+.language-button[aria-expanded="true"] .button-icon { color: var(--mint); }
+
+.language-menu {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 8px);
+  display: grid;
+  gap: 4px;
+  width: min(206px, calc(100vw - 32px));
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--panel2);
+  box-shadow: 0 16px 42px rgba(0,0,0,.36);
+  z-index: 11;
+}
+
+.language-menu[hidden] { display: none; }
+
+.language-menu button {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 15px;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 8px 11px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+
+.language-menu button:hover { background: var(--tone-11); }
+.language-menu button[aria-checked="true"] { background: var(--tone-36); }
+
+.language-menu button::after {
+  content: "";
+  justify-self: center;
+  width: 9px;
+  height: 5px;
+  border: solid var(--mint);
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg) translateY(-1px);
+  visibility: hidden;
+}
+
+.language-menu button[aria-checked="true"]::after { visibility: visible; }
+.language-option-code { color: var(--muted); font: 500 12px/1 "DM Mono", ui-monospace, monospace; }
+.language-option-name { font-size: 14px; font-weight: 650; }
+.language-button:focus-visible, .language-menu button:focus-visible { outline: 2px solid var(--mint); outline-offset: -2px; }
 
 html:lang(ja) body {
   font-family: system-ui, "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
@@ -752,7 +825,7 @@ html:not(:lang(zh)) .archive-copy small { white-space: normal; }
 
 @media (max-width: 760px) {
   .topbar { gap: 8px; }
-  .topbar .language-select { min-width: 0; max-width: 51%; padding-inline-start: 8px; }
+  .topbar .language-button { min-width: 65px; padding-inline: 9px; }
   .topbar .theme-button { padding-inline: 9px; }
   .topbar .theme-button > span { display: none; }
   html:not(:lang(zh)) .table-heading { gap: 8px; }

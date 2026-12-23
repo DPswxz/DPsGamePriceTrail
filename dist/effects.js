@@ -2,51 +2,103 @@
 (() => {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
-  const cards = [...document.querySelectorAll('.insight-card, .overview, .table-card')];
+  function bindHeaderMenu(trigger, menu, select) {
+    const container = trigger.parentElement;
+    const choices = [...menu.querySelectorAll('[role="menuitemradio"]')];
+    const close = () => {
+      menu.hidden = true;
+      trigger.setAttribute('aria-expanded', 'false');
+    };
+    const focusChoice = index => choices[(index + choices.length) % choices.length].focus({preventScroll:true});
+    const open = (focusIndex = -1) => {
+      document.dispatchEvent(new CustomEvent('dropdown-open', {detail:container}));
+      menu.hidden = false;
+      trigger.setAttribute('aria-expanded', 'true');
+      if (focusIndex !== -1) focusChoice(focusIndex);
+    };
+    trigger.addEventListener('click', event => {
+      if (!menu.hidden) {
+        close();
+        return;
+      }
+      const selected = choices.findIndex(button => button.getAttribute('aria-checked') === 'true');
+      open(event.detail === 0 || finePointer.matches ? Math.max(selected, 0) : -1);
+    });
+    trigger.addEventListener('keydown', event => {
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      event.preventDefault();
+      event.stopPropagation();
+      open(event.key === 'ArrowDown' ? 0 : choices.length - 1);
+    });
+    choices.forEach(button => button.addEventListener('click', () => {
+      close();
+      trigger.focus({preventScroll:true});
+      select(button);
+    }));
+    document.addEventListener('click', event => {
+      if (!container.contains(event.target)) close();
+    });
+    document.addEventListener('dropdown-open', event => {
+      if (event.detail !== container) close();
+    });
+    container.addEventListener('focusout', event => {
+      if (event.relatedTarget && !container.contains(event.relatedTarget)) close();
+    });
+    container.addEventListener('keydown', event => {
+      if (menu.hidden) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+        trigger.focus({preventScroll:true});
+        return;
+      }
+      const index = choices.indexOf(document.activeElement);
+      if (index < 0) return;
+      if (event.key === 'Tab') {
+        close();
+        trigger.focus({preventScroll:true});
+      } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+        event.preventDefault();
+        focusChoice(event.key === 'Home' ? 0 : event.key === 'End' ? choices.length - 1 : index + (event.key === 'ArrowDown' ? 1 : -1));
+      }
+    });
+  }
+
   const themeButton = document.querySelector('#themeButton');
   const themeMenu = document.querySelector('#themeMenu');
   if (themeButton && themeMenu) {
     const choices = [...themeMenu.querySelectorAll('[data-theme]')];
-    const closeTheme = () => {
-      themeMenu.hidden = true;
-      themeButton.setAttribute('aria-expanded', 'false');
-    };
     const applyTheme = theme => {
       document.documentElement.dataset.theme = theme;
       choices.forEach(button => button.setAttribute('aria-checked', String(button.dataset.theme === theme)));
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'green' ? '#071014' : '#101822');
     };
+    choices.forEach(button => { button.tabIndex = -1; });
     applyTheme(document.documentElement.dataset.theme || 'blue');
-    themeButton.addEventListener('click', () => {
-      const open = themeMenu.hidden;
-      themeMenu.hidden = !open;
-      themeButton.setAttribute('aria-expanded', String(open));
-      if (open && finePointer.matches) choices.find(button => button.getAttribute('aria-checked') === 'true')?.focus({preventScroll:true});
-    });
-    choices.forEach(button => button.addEventListener('click', () => {
+    bindHeaderMenu(themeButton, themeMenu, button => {
       applyTheme(button.dataset.theme);
       try { localStorage.setItem('game-pulse-theme', button.dataset.theme); } catch {}
-      closeTheme();
-      themeButton.focus({preventScroll:true});
-    }));
-    document.addEventListener('click', event => {
-      if (!event.target.closest('.theme-control')) closeTheme();
-    });
-    themeMenu.addEventListener('keydown', event => {
-      if (event.key === 'Escape') { closeTheme(); themeButton.focus({preventScroll:true}); }
-      if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
-        event.preventDefault();
-        const index = choices.indexOf(document.activeElement);
-        choices[event.key === 'Home' ? 0 : event.key === 'End' ? choices.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + choices.length) % choices.length].focus({preventScroll:true});
-      }
-    });
-    themeMenu.addEventListener('focusout', event => {
-      // 触屏浏览器切换焦点时可能不给出目标，不能在选项 click 前关闭菜单。
-      if (event.relatedTarget && !event.relatedTarget.closest('.theme-control')) closeTheme();
     });
   }
+
+  const languageButton = document.querySelector('#languageButton');
+  const languageMenu = document.querySelector('#languageMenu');
+  if (languageButton && languageMenu) {
+    const selected = languageMenu.querySelector(`[data-language="${gamePulseLocale}"]`);
+    selected.setAttribute('aria-checked', 'true');
+    languageButton.querySelector('#languageCode').textContent = selected.querySelector('.language-option-code').textContent;
+    languageButton.setAttribute('aria-label', gpText('语言：{0}', selected.querySelector('.language-option-name').textContent));
+    bindHeaderMenu(languageButton, languageMenu, button => {
+      if (button.dataset.language === gamePulseLocale) return;
+      try { localStorage.setItem(gamePulseLanguageKey, button.dataset.language); } catch { return; }
+      prepareLanguageSwitch();
+      location.reload();
+    });
+  }
+
   // 保留原 select 的事件接口，用自定义菜单呈现交互。
-  for (const select of document.querySelectorAll('select:not([data-native-select])')) {
+  for (const select of document.querySelectorAll('select')) {
     const label = select.getAttribute('aria-label') || gpText('选择');
     const wrapper = document.createElement('div');
     wrapper.className = 'sort-picker';
@@ -165,6 +217,10 @@
   });
 
   if (!reduced.matches && 'IntersectionObserver' in window) {
+    // 首屏和榜单直接绘制，保留榜单自身的加载占位。
+    const cards = [...document.querySelectorAll('.insight-card, .overview')]
+      .filter(card => card.getBoundingClientRect().top >= window.innerHeight);
+    if (!cards.length) return;
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;

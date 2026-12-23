@@ -1,21 +1,21 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta name="game-pulse-version" content="481be919bc16846b46f8" />
+  <meta name="game-pulse-version" content="a2fc99e8eee6c1bfa389" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#101822" />
   <meta name="description" content="追踪 Nintendo Switch 日服与港服、Steam 热销榜及 PlayStation 商店价格。"  data-l10n-attrs="content"/>
   <title data-l10n>GAME PULSE · 游戏价格观测站</title>
-  <link rel="preload" href="nintendo-data.js?v=481be919bc16846b46f8" as="script">
-  <link rel="preload" href="app.js?v=481be919bc16846b46f8" as="script">
+  <link rel="preload" href="nintendo-data.js?v=a2fc99e8eee6c1bfa389" as="script">
+  <link rel="preload" href="app.js?v=a2fc99e8eee6c1bfa389" as="script">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700;900&display=swap" rel="stylesheet">
-  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=481be919bc16846b46f8" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=a2fc99e8eee6c1bfa389" />
   <script>try{document.documentElement.dataset.theme=localStorage.getItem("game-pulse-theme")==="green"?"green":"blue"}catch{}</script>
-  <script defer src="i18n.js?v=481be919bc16846b46f8"></script>
-  <link rel="stylesheet" href="styles.css?v=481be919bc16846b46f8" />
+  <script defer src="i18n.js?v=a2fc99e8eee6c1bfa389"></script>
+  <link rel="stylesheet" href="styles.css?v=a2fc99e8eee6c1bfa389" />
 </head>
 <body>
   <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
@@ -24,17 +24,30 @@
       <span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="9" fill="var(--panel2)"/><path d="M11 9h10c3 0 4.3 2.2 5 5.2l1.1 5.3c.6 3-2.1 4.8-4.3 2.8L19.7 20h-7.4l-3.1 2.3c-2.2 2-4.9.2-4.3-2.8L6 14.2C6.7 11.2 8 9 11 9Z" fill="currentColor"/><path d="M10.5 13v6m-3-3h6" fill="none" stroke="var(--bg)" stroke-width="2" stroke-linecap="round"/><circle cx="21.5" cy="13.5" r="1.5" fill="var(--bg)"/><circle cx="24" cy="17" r="1.5" fill="var(--bg)"/></svg></span>
       <span>GAME <b>PULSE</b></span>
     </a>
-    <select class="language-select" id="languageSelect" data-native-select aria-label="语言" data-l10n-attrs="aria-label">
-      <option value="" data-l10n>跟随浏览器</option>
-      <option value="zh-CN" lang="zh-CN">简体中文</option>
-      <option value="en" lang="en">English</option>
-      <option value="ja" lang="ja">日本語</option>
-    </select>
-    <div class="theme-control">
-      <button type="button" class="theme-button" id="themeButton" aria-label="主题色" data-l10n-attrs="aria-label" aria-haspopup="menu" aria-controls="themeMenu" aria-expanded="false"><svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg><span data-l10n>主题色</span></button>
-      <div class="theme-menu" id="themeMenu" role="menu" aria-label="选择主题色" hidden data-l10n-attrs="aria-label">
-        <button type="button" role="menuitemradio" data-theme="blue" aria-checked="true" data-l10n><span class="theme-dot" style="--swatch:#66c0f4" aria-hidden="true"></span>蓝色</button>
-        <button type="button" role="menuitemradio" data-theme="green" aria-checked="false" data-l10n><span class="theme-dot" style="--swatch:#8ef0d4" aria-hidden="true"></span>绿色</button>
+    <div class="topbar-actions">
+      <div class="theme-control">
+        <button type="button" class="theme-button" id="themeButton" aria-label="主题色" data-l10n-attrs="aria-label" aria-haspopup="menu" aria-controls="themeMenu" aria-expanded="false"><svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg><span data-l10n>主题色</span></button>
+        <div class="theme-menu" id="themeMenu" role="menu" aria-label="选择主题色" hidden data-l10n-attrs="aria-label">
+          <button type="button" role="menuitemradio" data-theme="blue" aria-checked="true" data-l10n><span class="theme-dot" style="--swatch:#66c0f4" aria-hidden="true"></span>蓝色</button>
+          <button type="button" role="menuitemradio" data-theme="green" aria-checked="false" data-l10n><span class="theme-dot" style="--swatch:#8ef0d4" aria-hidden="true"></span>绿色</button>
+        </div>
+      </div>
+      <div class="language-control">
+        <button type="button" id="languageButton" class="language-button" aria-label="语言" data-l10n-attrs="aria-label" aria-haspopup="menu" aria-controls="languageMenu" aria-expanded="false">
+          <svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+          <span id="languageCode" aria-hidden="true"></span>
+        </button>
+        <div id="languageMenu" class="language-menu" role="menu" aria-label="语言" data-l10n-attrs="aria-label" hidden>
+          <button type="button" data-language="zh-CN" role="menuitemradio" aria-checked="false" tabindex="-1">
+            <span class="language-option-code" aria-hidden="true">CN</span><span class="language-option-name" lang="zh-CN">简体中文</span>
+          </button>
+          <button type="button" data-language="en" role="menuitemradio" aria-checked="false" tabindex="-1">
+            <span class="language-option-code" aria-hidden="true">EN</span><span class="language-option-name" lang="en">English</span>
+          </button>
+          <button type="button" data-language="ja" role="menuitemradio" aria-checked="false" tabindex="-1">
+            <span class="language-option-code" aria-hidden="true">JP</span><span class="language-option-name" lang="ja">日本語</span>
+          </button>
+        </div>
       </div>
     </div>
   </header>
@@ -124,10 +137,10 @@
       <div class="table-card">
         <div class="table-heading">
           <div>
-            <p class="section-kicker" id="tableKicker" data-l10n>NINTENDO eSHOP · 日本</p>
-            <h2 id="tableTitle" data-l10n>Switch 1 / 2 数字版销量榜</h2>
+            <p class="section-kicker" id="tableKicker" data-l10n>Nintendo eShop</p>
+            <h2 id="tableTitle" data-l10n>Switch 1 日服网页排行榜 · 50 条</h2>
           </div>
-          <span class="region-pill" id="regionPill">JP · JPY</span>
+          <span class="region-pill" id="regionPill">JP · JPY → CNY</span>
         </div>
         <p id="refreshNotice" class="refresh-notice" role="status" aria-live="polite" hidden></p>
         <div class="table-scroll">
@@ -269,10 +282,8 @@
         </article>
         <button type="button" id="gameArchiveButton" class="archive-launch" aria-haspopup="dialog" aria-controls="gameArchiveModal" title="查看曾进入榜单的所有游戏" data-l10n-attrs="title"><svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 11h18" stroke-linecap="round"/></svg><span data-l10n>打开游戏档案</span></button>
 
-  <footer class="site-credit" aria-label="网站技术与支持" data-l10n-attrs="aria-label">
+  <footer class="site-credit" aria-label="网站技术" data-l10n-attrs="aria-label">
     <span data-l10n>Powered by <a href="https://www.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare</a></span>
-    <span class="credit-divider" aria-hidden="true">·</span>
-    <a href="https://ifdian.net/a/dp001" target="_blank" rel="noopener noreferrer" data-l10n>Buy me a coffee <svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7M14 11a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/></svg></a>
   </footer>
       </aside>
     </section>
@@ -356,12 +367,12 @@
     </section>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"><span>✓</span><div><b data-l10n>刷新完成</b><small></small></div></div>
-  <script defer src="config.js?v=481be919bc16846b46f8"></script>
-  <script defer src="nintendo-data.js?v=481be919bc16846b46f8"></script>
-  <script defer src="update-client.js?v=481be919bc16846b46f8"></script>
-  <script defer src="cover-cache.js?v=481be919bc16846b46f8"></script>
-  <script defer src="app.js?v=481be919bc16846b46f8"></script>
-  <script defer src="archive.js?v=481be919bc16846b46f8"></script>
-  <script defer src="effects.js?v=481be919bc16846b46f8"></script>
+  <script defer src="config.js?v=a2fc99e8eee6c1bfa389"></script>
+  <script defer src="nintendo-data.js?v=a2fc99e8eee6c1bfa389"></script>
+  <script defer src="update-client.js?v=a2fc99e8eee6c1bfa389"></script>
+  <script defer src="cover-cache.js?v=a2fc99e8eee6c1bfa389"></script>
+  <script defer src="app.js?v=a2fc99e8eee6c1bfa389"></script>
+  <script defer src="archive.js?v=a2fc99e8eee6c1bfa389"></script>
+  <script defer src="effects.js?v=a2fc99e8eee6c1bfa389"></script>
 </body>
 </html>
